@@ -16,6 +16,9 @@ spec:
   - group: gateway.networking.k8s.io
     kind: HTTPRoute
     name: sabnzbd
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: wizarr
   extAuth:
     headersToExtAuth:
     - cookie
