@@ -25,16 +25,22 @@ Deploy the kustomize stack, then port-forward each of them to configure their se
 
 ## Wizarr Setup
 
-Wizarr's invitation flow is publicly accessible at
-`https://wizarr.media.cguertin.dev`, while the admin interface and initial
-setup are protected by the stack's OAuth proxy as well as Wizarr's built-in
-authentication. Connect Wizarr to Jellyfin through its UI; its data is stored
-on a dedicated PVC mounted at `/data`.
+The Wizarr HTTPRoute is initially disabled. After the stack is deployed,
+port-forward the service and open `http://localhost:5690` to create the admin
+account and configure the Jellyfin connection:
 
-The public route permits invitation, wizard, and supporting asset paths. The
-admin-only wizard bundle preview remains OAuth-protected. Wizarr redirects
-visitors to its admin interface after completing the wizard, so visitors may
-see an OAuth prompt at the end of the flow.
+```sh
+kubectl -n mediaplatform port-forward svc/wizarr 5690:5690
+```
+
+Once setup is complete, uncomment `resources/wizarr-httproute.yml` in
+`kustomization.yaml` and deploy that change through GitOps. The whole interface
+will then be publicly accessible at `https://wizarr.media.cguertin.dev` and
+administration will rely on Wizarr's built-in authentication, not OAuth.
+Wizarr's data is stored on a dedicated PVC mounted at `/data`.
+Until trusted proxy headers are configured, Wizarr's rate limits count visitors
+under the gateway's IP. Only enable trusted proxy headers when direct access to
+the service is restricted to the trusted gateway.
 
 ## Prowlarr Setup
 

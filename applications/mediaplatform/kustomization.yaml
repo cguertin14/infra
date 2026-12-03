@@ -9,6 +9,8 @@ resources:
 - resources/volumes.yml
 - resources/httproutes.yml
 - resources/wizarr.yml
+# Enable after creating the Wizarr admin account via port-forward.
+# - resources/wizarr-httproute.yml
 - resources/jellyfin-login-rate-limit.yml
 - resources/security-policy.yml
 - resources/backend-traffic-policy.yml
