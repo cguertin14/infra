@@ -9,8 +9,7 @@ resources:
 - resources/volumes.yml
 - resources/httproutes.yml
 - resources/wizarr.yml
-# Enable after creating the Wizarr admin account via port-forward.
-# - resources/wizarr-httproute.yml
+- resources/valkey.yml
 - resources/jellyfin-login-rate-limit.yml
 - resources/security-policy.yml
 - resources/backend-traffic-policy.yml
@@ -253,6 +252,8 @@ images:
   newTag: 5.1.3
 - name: ghcr.io/wizarrrr/wizarr
   newTag: v2026.12.0
+- name: public.ecr.aws/valkey/valkey
+  newTag: 9.2.1-alpine3.24
 
 # Patches to add standalone common PVC to each service.
 patches:
