@@ -23,6 +23,25 @@ clusters separately before relying on them as the sole app database.
 Before deploying these, comment out the http routes in [here](./resources/httproutes.yml). 
 Deploy the kustomize stack, then port-forward each of them to configure their settings (especially auth).
 
+## Wizarr Setup
+
+The Wizarr HTTPRoute is initially disabled. After the stack is deployed,
+port-forward the service and open `http://localhost:5690` to create the admin
+account and configure the Jellyfin connection:
+
+```sh
+kubectl -n mediaplatform port-forward svc/wizarr 5690:5690
+```
+
+Once setup is complete, uncomment `resources/wizarr-httproute.yml` in
+`kustomization.yaml` and deploy that change through GitOps. The whole interface
+will then be publicly accessible at `https://wizarr.media.cguertin.dev` and
+administration will rely on Wizarr's built-in authentication, not OAuth.
+Wizarr's data is stored on a dedicated PVC mounted at `/data`.
+Until trusted proxy headers are configured, Wizarr's rate limits count visitors
+under the gateway's IP. Only enable trusted proxy headers when direct access to
+the service is restricted to the trusted gateway.
+
 ## Prowlarr Setup
 
 Fill in the indexers, including 

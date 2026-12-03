@@ -37,6 +37,7 @@ variable "domains" {
     "jellyfin.media",
     "sonarr.media",
     "radarr.media",
+    "wizarr.media",
     "obsidianls",
     "prowlarr.media",
     "sabnzbd.media",
