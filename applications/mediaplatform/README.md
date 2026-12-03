@@ -23,6 +23,14 @@ clusters separately before relying on them as the sole app database.
 Before deploying these, comment out the http routes in [here](./resources/httproutes.yml). 
 Deploy the kustomize stack, then port-forward each of them to configure their settings (especially auth).
 
+## Wizarr Setup
+
+Wizarr is publicly accessible at `https://wizarr.media.cguertin.dev` for
+invitations, without the stack's OAuth proxy. Complete the initial admin setup
+immediately after deployment: the setup page is publicly reachable until then.
+Built-in authentication is enabled. Connect Wizarr to Jellyfin through its UI;
+its data is stored on a dedicated PVC mounted at `/data`.
+
 ## Prowlarr Setup
 
 Fill in the indexers, including 

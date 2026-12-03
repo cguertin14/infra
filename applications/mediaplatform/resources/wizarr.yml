@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wizarr-config
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: ceph-block
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wizarr
+spec:
+  selector:
+    app.kubernetes.io/name: wizarr
+  ports:
+  - name: http
+    port: 5690
+    targetPort: http
+    protocol: TCP
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wizarr
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: wizarr
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: wizarr
+    spec:
+      containers:
+      - name: wizarr
+        image: ghcr.io/wizarrrr/wizarr
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: TZ
+          value: America/Toronto
+        - name: DISABLE_BUILTIN_AUTH
+          value: "false"
+        - name: WEBAUTHN_RP_ID
+          value: wizarr.media.cguertin.dev
+        - name: WEBAUTHN_ORIGIN
+          value: https://wizarr.media.cguertin.dev
+        envFrom:
+        - configMapRef:
+            name: mediaplatform-env
+        ports:
+        - name: http
+          containerPort: 5690
+          protocol: TCP
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 60
+        volumeMounts:
+        - name: config
+          mountPath: /data
+      volumes:
+      - name: config
+        persistentVolumeClaim:
+          claimName: wizarr-config
