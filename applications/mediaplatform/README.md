@@ -38,9 +38,9 @@ Once setup is complete, uncomment `resources/wizarr-httproute.yml` in
 will then be publicly accessible at `https://wizarr.media.cguertin.dev` and
 administration will rely on Wizarr's built-in authentication, not OAuth.
 Wizarr's data is stored on a dedicated PVC mounted at `/data`.
-Until trusted proxy headers are configured, Wizarr's rate limits count visitors
-under the gateway's IP. Only enable trusted proxy headers when direct access to
-the service is restricted to the trusted gateway.
+Wizarr trusts forwarded headers from the Envoy Gateway so rate limits use the
+client IP. The service is `ClusterIP` and should not be exposed directly; only
+enable trusted proxy headers while access is restricted to the trusted gateway.
 
 ## Prowlarr Setup
 

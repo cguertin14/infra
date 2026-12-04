@@ -51,6 +51,8 @@ spec:
           value: America/Toronto
         - name: DISABLE_BUILTIN_AUTH
           value: "false"
+        - name: TRUST_PROXY_HEADERS
+          value: "true"
         - name: SESSION_COOKIE_SECURE
           value: "true"
         - name: REMEMBER_COOKIE_SECURE
