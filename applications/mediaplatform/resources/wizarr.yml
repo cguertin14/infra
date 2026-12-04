@@ -49,28 +49,6 @@ spec:
         env:
         - name: TZ
           value: America/Toronto
-        - name: DB_TYPE
-          value: postgres
-        - name: DB_HOST
-          value: wizarr-postgres-rw
-        - name: DB_PORT
-          value: "5432"
-        - name: DB_NAME
-          value: wizarr
-        - name: DB_USERNAME
-          valueFrom:
-            secretKeyRef:
-              name: wizarr-postgres-credentials
-              key: username
-        - name: DB_PASSWORD
-          valueFrom:
-            secretKeyRef:
-              name: wizarr-postgres-credentials
-              key: password
-        - name: REDIS_HOST
-          value: wizarr-valkey
-        - name: REDIS_PORT
-          value: "6379"
         - name: DISABLE_BUILTIN_AUTH
           value: "false"
         - name: SESSION_COOKIE_SECURE
