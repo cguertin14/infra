@@ -19,7 +19,7 @@ images:
 - name: lscr.io/linuxserver/faster-whisper
   newTag: "3.10.1-gpu-legacy"
 - name: lscr.io/linuxserver/piper
-  newTag: "2.5.4"
+  newTag: "2.5.5"
 
 replicas:
 # WARNING: Scaled down for now.
