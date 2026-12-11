@@ -28,7 +28,7 @@ labels:
 
 images:
 - name: ollama/ollama
-  newTag: 0.40.21
+  newTag: 0.40.22
 - name: ghcr.io/open-webui/open-webui
   newTag: v0.14.0
 - name: searxng/searxng
