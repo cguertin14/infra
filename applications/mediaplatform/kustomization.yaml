@@ -249,7 +249,7 @@ images:
   newTag: 3.1.0
 - name: ghcr.io/k8s-at-home/sabnzbd
   newName: linuxserver/sabnzbd
-  newTag: 5.1.3
+  newTag: 5.2.0
 - name: ghcr.io/wizarrrr/wizarr
   newTag: v2026.12.0
 
