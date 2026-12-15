@@ -33,11 +33,11 @@ patches:
 
 images:
 - name: ghcr.io/paperless-ngx/paperless-ngx
-  newTag: 3.6.0
+  newTag: 3.6.1
 - name: public.ecr.aws/valkey/valkey
   newTag: 9.2-alpine
 - name: gotenberg/gotenberg
-  newTag: "9.13"
+  newTag: "9.14"
 - name: apache/tika
   newTag: "3.4.0.0"
 
