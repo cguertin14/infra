@@ -17,9 +17,9 @@ images:
   newName: homeassistant/home-assistant
   newTag: "2026.12.2"
 - name: lscr.io/linuxserver/faster-whisper
-  newTag: "3.12.0-gpu-legacy"
+  newTag: "3.13.0-gpu-legacy"
 - name: lscr.io/linuxserver/piper
-  newTag: "2.5.6"
+  newTag: "2.5.7"
 
 replicas:
 # WARNING: Scaled down for now.
