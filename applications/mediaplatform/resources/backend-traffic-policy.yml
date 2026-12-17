@@ -75,6 +75,7 @@ spec:
       statusCodes:
       - type: Value
         value: 302
+    source: Local
     response:
       statusCode: 302
       header:
