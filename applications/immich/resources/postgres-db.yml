@@ -6,7 +6,8 @@ kind: Cluster
 metadata:
   name: immich-postgres
 spec:
-  imageName: ghcr.io/tensorchord/cloudnative-vectorchord:16.15-1.1.1@sha256:f5a17fa05faf25e81304ee95e9f920d8ae077ac4a4ef0a1251e09c7197cbb236
+  # Immich v3.4.3 requires pgvector < 1.0; this build ships 0.8.6.
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.15-system-bookworm@sha256:71d67d2b23c79833b00fdf6b8e1cd9f717f3b3b2137e979586c8db7ae022e381
   instances: 1
 
   # Profile deployed to cluster nodes by k3s-ansible-ha's container-apparmor role.
@@ -24,7 +25,6 @@ spec:
 
   postgresql:
     shared_preload_libraries:
-      - "vchord.so"
       - "pg_prewarm"
     parameters:
       shared_buffers: "768MB"
@@ -44,8 +44,8 @@ spec:
       owner: immich
       secret:
         name: immich-postgres-user
-      postInitSQL:
-        - CREATE EXTENSION IF NOT EXISTS "vchord" CASCADE;
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS "vector";
         - CREATE EXTENSION IF NOT EXISTS "cube" CASCADE;
         - CREATE EXTENSION IF NOT EXISTS "earthdistance" CASCADE;
         - CREATE EXTENSION IF NOT EXISTS "pg_prewarm";
