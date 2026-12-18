@@ -22,6 +22,8 @@
       value: America/Montreal
     - name: DB_DATABASE_NAME
       value: immich
+    - name: DB_VECTOR_EXTENSION
+      value: pgvector
     - name: DB_HOSTNAME
       value: immich-postgres-rw # service name of the postgres operator instances
     - name: DB_PASSWORD
