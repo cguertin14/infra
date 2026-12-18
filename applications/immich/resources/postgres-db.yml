@@ -6,7 +6,7 @@ kind: Cluster
 metadata:
   name: immich-postgres
 spec:
-  imageName: ghcr.io/cloudnative-pg/postgresql:19-standard-bookworm@sha256:c98daa9274fa5da9b4f5d42a424736cd5465838f5bda218f86f3e41a8a90ce3f
+  imageName: ghcr.io/cloudnative-pg/postgresql:19-standard-bookworm
   instances: 1
 
   # Profile deployed to cluster nodes by k3s-ansible-ha's container-apparmor role.
@@ -29,7 +29,7 @@ spec:
     extensions:
       - name: vchord
         image:
-          reference: ghcr.io/pgsty/cnpg/vchord:1.5.0-19@sha256:b153163e0c6d131f946849c9fb18b4e40bd5da375d83585a0bcc45af84c0893f
+          reference: ghcr.io/pgsty/cnpg/vchord:1.5.0-19
     parameters:
       shared_buffers: "768MB"
       effective_cache_size: "1536MB"
