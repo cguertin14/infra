@@ -10,7 +10,7 @@ AppSec is disabled.
 Both Helm charts use `valuesInline` in `kustomization.yaml`. KSOPS supplies the
 LAPI secret, agent registration token and shared bouncer key. Keep these stable
 across syncs. The ingress policies allow agents and bouncers to reach LAPI,
-Envoy proxies to reach the bouncer, and Prometheus to scrape all three services.
+Envoy proxies to reach the bouncer, and Prometheus to scrape all four services.
 
 ## Grafana
 
@@ -25,6 +25,22 @@ is a decision, not necessarily a blocked request. Compare the bouncers' cache
 sizes per replica rather than summing them. For individual IPs, expiration
 times and event details, use `cscli decisions list` and `cscli alerts inspect
 <alert-id>` on LAPI; these fields are not Prometheus labels.
+
+### Threat intelligence
+
+`resources/exporter.yml` runs one AMD64 [CrowdSec exporter](https://github.com/trensetim/prometheus-crowdsec-exporter).
+Its init container registers the pod as a separate LAPI machine using the existing
+registration token. Only the generated machine credentials are shared with the
+exporter, in a memory-backed volume. Grafana continues to use Prometheus.
+
+The three Prometheus replicas scrape cumulative counters, since per-event samples
+are consumed by the first scrape. Exporter totals include retained alerts loaded
+at startup and can change on restart. The map uses country centroids. Host and
+path breakdowns use the first recorded event per alert, not every HTTP request.
+Update `exporter-rules.yml` when adding hostnames; unlisted hosts and path
+segments are grouped as `other`. Raw URLs, individual IPs and expiration times
+are excluded. Check `crowdsec_up{service="crowdsec-exporter"}` on each replica
+after sync; it should be 1 even when there are no alerts.
 
 ## Verify detection after sync
 
@@ -47,7 +63,7 @@ kubectl -n crowdsec exec <agent-pod> -- cscli metrics
 Confirm acquisition and parser counters increase with traffic. Idle agents on
 nodes without proxies are expected. Compare the parsed source IP with a known
 external client's address. The Envoy parser uses `downstream_remote_address`.
-Check that both bouncer pods sync successfully and all three ServiceMonitors
+Check that both bouncer pods sync successfully and all four ServiceMonitors
 have healthy targets. Review alerts for false positives before expanding coverage.
 
 ## IP enforcement

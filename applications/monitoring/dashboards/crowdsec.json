@@ -156,6 +156,135 @@
       "targets": [
         {"refId": "A", "expr": "time() - bouncer_lapi_last_sync_timestamp_seconds{namespace=\"crowdsec\"}", "instant": true, "legendFormat": "{{pod}}"}
       ]
+    },
+    {
+      "id": 14,
+      "title": "Threat intelligence · CrowdSec exporter",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 45, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 15,
+      "title": "Exporter → LAPI",
+      "description": "Both the Prometheus scrape and the exporter's latest LAPI poll must succeed.",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 46, "w": 6, "h": 4},
+      "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {
+        "0": {"text": "Unavailable", "color": "red"}, "1": {"text": "Connected", "color": "green"}
+      }}]}},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "max(crowdsec_up{namespace=\"crowdsec\",service=\"crowdsec-exporter\"} * on (pod) up{namespace=\"crowdsec\",service=\"crowdsec-exporter\"}) or vector(0)", "instant": true}
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Failed LAPI polls · selected range",
+      "type": "stat",
+      "gridPos": {"x": 6, "y": 46, "w": 6, "h": 4},
+      "fieldConfig": {"defaults": {"decimals": 0, "thresholds": {"mode": "absolute", "steps": [
+        {"color": "green", "value": null}, {"color": "orange", "value": 1}, {"color": "red", "value": 5}
+      ]}}},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum(increase(crowdsec_poll_errors_total{namespace=\"crowdsec\"}[$__range]))", "instant": true}
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Alert events by scenario · exporter totals",
+      "description": "Events contributing to alerts, including retained alerts loaded at exporter startup. Not a count of blocked requests.",
+      "type": "bargauge",
+      "gridPos": {"x": 12, "y": 46, "w": 12, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "topk(5, sum by (scenario) (crowdsec_events_grand_total{namespace=\"crowdsec\",scenario!=\"other\"}))", "instant": true, "legendFormat": "{{scenario}}"}
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Alert origins · exporter totals",
+      "description": "Country centroids, not individual IP locations. Counts include retained alerts loaded at startup. Countries without an ISO code are omitted.",
+      "type": "geomap",
+      "gridPos": {"x": 0, "y": 50, "w": 15, "h": 11},
+      "options": {
+        "view": {"id": "coords", "lat": 20, "lon": 0, "zoom": 1},
+        "basemap": {"type": "xyz", "name": "Local background", "config": {"url": "/public/img/transparent.png"}},
+        "layers": [
+          {"type": "geojson", "name": "Countries", "config": {"src": "public/maps/countries.geojson", "rules": []}, "tooltip": false},
+          {"type": "markers", "name": "Alerts", "location": {"mode": "lookup", "lookup": "country", "gazetteer": "public/gazetteer/countries.json"}, "config": {"style": {"color": {"fixed": "orange"}, "size": {"field": "Value", "fixed": 6, "min": 5, "max": 24}, "opacity": 0.8}}, "tooltip": true}
+        ]
+      },
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (country) (crowdsec_alerts_grand_total{namespace=\"crowdsec\",country=~\"[A-Z]{2}\"})", "instant": true, "format": "table"}
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Top source countries · exporter totals",
+      "type": "bargauge",
+      "gridPos": {"x": 15, "y": 50, "w": 9, "h": 11},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "topk(10, sum by (country) (crowdsec_alerts_grand_total{namespace=\"crowdsec\",country=~\"[A-Z]{2}\"}))", "instant": true, "legendFormat": "{{country}}"}
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Top source networks · exporter totals",
+      "type": "bargauge",
+      "gridPos": {"x": 0, "y": 61, "w": 8, "h": 9},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "topk(10, sum by (as_name, as_number) (crowdsec_alerts_grand_total{namespace=\"crowdsec\",as_number=~\"[1-9][0-9]*\"}))", "instant": true, "legendFormat": "AS{{as_number}} · {{as_name}}"}
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Targeted hosts · exporter totals",
+      "description": "One hostname per alert, taken from the first saved event. Other includes missing or unrecognized hosts.",
+      "type": "bargauge",
+      "gridPos": {"x": 8, "y": 61, "w": 8, "h": 9},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "topk(10, sum by (target_host) (crowdsec_alerts_grand_total{namespace=\"crowdsec\",target_host!=\"\",scenario!=\"other\"}))", "instant": true, "legendFormat": "{{target_host}}"}
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Targeted path groups · exporter totals",
+      "description": "First saved event per alert. Only predefined first path segments are shown; no raw URLs or query strings.",
+      "type": "bargauge",
+      "gridPos": {"x": 16, "y": 61, "w": 8, "h": 9},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "topk(10, sum by (path_group) (crowdsec_alerts_grand_total{namespace=\"crowdsec\",path_group!=\"\",scenario!=\"other\"}))", "instant": true, "legendFormat": "{{path_group}}"}
+      ]
+    },
+    {
+      "id": 23,
+      "title": "Decisions observed by origin · exporter totals",
+      "description": "Cumulative decisions seen by this exporter, including expired decisions. Use the active bans panel for current enforcement.",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 70, "w": 12, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (origin) (crowdsec_decisions_grand_total{namespace=\"crowdsec\"})", "legendFormat": "{{origin}}"}
+      ]
+    },
+    {
+      "id": 24,
+      "title": "Exporter LAPI poll duration",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 70, "w": 12, "h": 7},
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0}},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "crowdsec_last_poll_duration_seconds{namespace=\"crowdsec\"}", "legendFormat": "{{pod}}"}
+      ]
     }
   ]
 }

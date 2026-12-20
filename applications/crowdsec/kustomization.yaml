@@ -5,6 +5,18 @@ namespace: crowdsec
 
 resources:
 - resources/network-policy.yml
+- resources/exporter.yml
+
+images:
+- name: crowdsecurity/crowdsec
+  newTag: v1.8.2
+- name: docker-registry.timtrense.com/tim/prometheus-crowdsec-exporter
+  newTag: 2.0.0
+
+configMapGenerator:
+- name: crowdsec-exporter-rules
+  files:
+  - rules.yml=exporter-rules.yml
 
 generators:
 - secrets-generator.yml

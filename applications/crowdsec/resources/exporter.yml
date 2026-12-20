@@ -1,0 +1,148 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crowdsec-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: crowdsec-exporter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: crowdsec-exporter
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      initContainers:
+      - name: register-exporter
+        image: crowdsecurity/crowdsec
+        env:
+        - name: REGISTRATION_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: crowdsec-credentials
+              key: registrationToken
+        command:
+        - sh
+        - -ec
+        - |
+          umask 077
+          ln -s /staging/etc/crowdsec /etc/crowdsec
+          cscli lapi register --machine "$HOSTNAME" -u http://crowdsec-service:8080 \
+            --token "$REGISTRATION_TOKEN" -f /tmp/exporter.yaml
+          yq -er '.login' /tmp/exporter.yaml > /credentials/username
+          yq -er '.password' /tmp/exporter.yaml > /credentials/password
+          chown 1000:1000 /credentials/username /credentials/password
+        volumeMounts:
+        - name: credentials
+          mountPath: /credentials
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+            add: [CHOWN]
+      containers:
+      - name: exporter
+        image: docker-registry.timtrense.com/tim/prometheus-crowdsec-exporter
+        ports:
+        - name: metrics
+          containerPort: 8001
+        env:
+        - name: BIND_PORT
+          value: "8001"
+        - name: CROWDSEC_LAPI_URL
+          value: http://crowdsec-service:8080
+        - name: CROWDSEC_MACHINE_ID
+          value: file:/credentials/username
+        - name: CROWDSEC_MACHINE_PASSWORD
+          value: file:/credentials/password
+        - name: LABEL_EXTRACTION_RULES
+          value: file:/config/rules.yml
+        # One-shot instance metrics are consumed by the first HA scraper.
+        - name: METRIC_SETS
+          value: exporter,grand_totals
+        - name: CROWDSEC_LAPI_BATCH_SIZE
+          value: "500"
+        - name: ALERT_DEDUP_WINDOW_SIZE
+          value: "5000"
+        - name: METRICS_COUNTER_MAX_COUNT
+          value: "2000"
+        volumeMounts:
+        - name: credentials
+          mountPath: /credentials
+          readOnly: true
+        - name: rules
+          mountPath: /config
+          readOnly: true
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: metrics
+        resources:
+          requests:
+            cpu: 25m
+            memory: 256Mi
+          limits:
+            memory: 256Mi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+      volumes:
+      - name: credentials
+        emptyDir:
+          medium: Memory
+          sizeLimit: 1Mi
+      - name: rules
+        configMap:
+          name: crowdsec-exporter-rules
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: crowdsec-exporter
+  labels:
+    app.kubernetes.io/instance: crowdsec-exporter
+spec:
+  selector:
+    app.kubernetes.io/instance: crowdsec-exporter
+  ports:
+  - name: metrics
+    port: 8001
+    targetPort: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: crowdsec-exporter
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: crowdsec-exporter
+  endpoints:
+  - port: metrics
+    interval: 1m
+    scrapeTimeout: 20s
+    metricRelabelings:
+    - action: keep
+      sourceLabels: [__name__]
+      regex: crowdsec_(up|polls_total|poll_errors_total|last_poll_duration_seconds|alerts_grand_total|events_grand_total|decisions_grand_total)
+    # Unpack the bounded dimensions from exporter-rules.yml before ingestion.
+    - sourceLabels: [scenario]
+      regex: '([^|]+)\|([^|]+)\|([^|]+)'
+      targetLabel: target_host
+      replacement: '$2'
+    - sourceLabels: [scenario]
+      regex: '([^|]+)\|([^|]+)\|([^|]+)'
+      targetLabel: path_group
+      replacement: '$3'
+    - sourceLabels: [scenario]
+      regex: '([^|]+)\|([^|]+)\|([^|]+)'
+      targetLabel: scenario
+      replacement: '$1'
