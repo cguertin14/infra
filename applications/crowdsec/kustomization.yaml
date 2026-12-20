@@ -9,6 +9,29 @@ resources:
 generators:
 - secrets-generator.yml
 
+patches:
+# v1.8.2 can hang in rsync while populating /etc/crowdsec. Pre-seed it
+# without overwriting the mounted acquis.yaml, then run the normal entrypoint.
+- target:
+    kind: DaemonSet
+    name: crowdsec-agent
+  patch: |-
+    - op: test
+      path: /spec/template/spec/containers/0/command
+      value:
+      - sh
+      - -c
+      - cp /tmp_config/local_api_credentials.yaml /staging/etc/crowdsec/local_api_credentials.yaml && ./docker_start.sh
+    - op: replace
+      path: /spec/template/spec/containers/0/command
+      value:
+      - sh
+      - -ec
+      - |
+        cp /tmp_config/local_api_credentials.yaml /staging/etc/crowdsec/local_api_credentials.yaml
+        cp -an /staging/etc/crowdsec/* /etc/crowdsec/
+        exec /docker_start.sh
+
 helmCharts:
 - name: crowdsec
   releaseName: crowdsec
@@ -38,7 +61,7 @@ helmCharts:
       resources:
         requests:
           cpu: 100m
-          memory: 256Mi
+          memory: 512Mi
         limits:
           memory: 512Mi
       metrics:
@@ -62,7 +85,7 @@ helmCharts:
       resources:
         requests:
           cpu: 50m
-          memory: 128Mi
+          memory: 384Mi
         limits:
           memory: 384Mi
       metrics:
@@ -98,7 +121,7 @@ helmCharts:
     resources:
       requests:
         cpu: 25m
-        memory: 64Mi
+        memory: 128Mi
       limits:
         cpu: 200m
         memory: 128Mi
