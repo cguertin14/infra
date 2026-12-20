@@ -1,0 +1,16 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: argocd-crowdsec
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: argocd-server
+  extAuth:
+    failOpen: true
+    grpc:
+      backendRefs:
+      - name: crowdsec-envoy-bouncer
+        namespace: crowdsec
+        port: 8080

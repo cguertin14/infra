@@ -56,15 +56,18 @@ kubectl -n crowdsec describe referencegrant
 kubectl get securitypolicies.gateway.envoyproxy.io -A -o custom-columns='NAMESPACE:.metadata.namespace,POLICY:.metadata.name,REASON:.status.ancestors[*].conditions[*].reason'
 ```
 
-`blog-crowdsec` covers `cguertin.dev`. `educs-crowdsec` covers
+`blog-crowdsec` covers `cguertin.dev` and `preview.cguertin.dev`. `educs-crowdsec` covers
 `erabliereducoeursucre.com` (including `/api`) and `api.erabliereducoeursucre.com`.
 The `www` route only redirects to the protected site.
 
 | Namespace | Additional protected hosts | Separate auth routes |
 | --- | --- | --- |
+| argocd | `gitops.k8s.cguertin.dev` | — |
 | home-assistant | `ha.cguertin.dev` | — |
 | immich | `photos.cguertin.dev` | `immich-login` |
+| kube-system | `auth.k8s.cguertin.dev` | — |
 | mediaplatform | `jellyfin.media.cguertin.dev`, `wizarr.media.cguertin.dev` | `jellyfin-login`, `wizarr-login` |
+| monitoring | `monitoring.k8s.cguertin.dev` | — |
 | obsidianls | `obsidianls.cguertin.dev` | `obsidianls-auth` |
 | paperless | `classeur.cguertin.dev` | `paperless-login` |
 
@@ -75,10 +78,16 @@ allows requests on authorization errors; it does not override explicit bans.
 
 ## Expand or roll back
 
-Resolve `RouteRulesOverlap` between `blog-preview-cguertin-dev` and
-`blog-preview-preview-cguertin-dev` before adding preview.
-For other apps, grant the namespace first and opt in individual routes. Preserve
-existing OAuth2 Proxy `extAuth` policies until authorization composition is tested.
+Verify `blog-preview-cguertin-dev` is the only preview route before relying on
+its policy. Check Argo CD login, Grafana login and the OAuth callback after sync.
+
+The policy on `auth.k8s.cguertin.dev` covers the public OAuth endpoint. Calls
+from other routes to the internal OAuth2 Proxy Service do not traverse that
+HTTPRoute. Envoy Gateway 1.10.1 permits only one HTTP or gRPC `extAuth` backend
+type per policy. A gateway policy is overridden by route policies by default;
+merging does not chain the two checks. Keep those routes on fail-closed OAuth
+until a separate authorization layer can enforce both checks. Test anonymous,
+authenticated, banned and dependency-outage cases before migrating them.
 
 To roll back, revert the route policy change first. Confirm traffic recovers
 before removing unused grants. Detection can continue independently.

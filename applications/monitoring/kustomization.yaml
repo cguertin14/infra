@@ -9,6 +9,7 @@ resources:
 - resources/postgres.yml
 - resources/httproutes.yml
 - resources/security-policy.yml
+- resources/crowdsec-security-policy.yml
 - resources/backend-traffic-policy.yml
 
 generators:

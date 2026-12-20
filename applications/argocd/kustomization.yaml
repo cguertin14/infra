@@ -11,6 +11,7 @@ resources:
 - metrics/prom-rule.yml
 - namespace.yml
 - resources/argocd-httproute.yml
+- resources/crowdsec-security-policy.yml
 - resources/project.yml
 - resources/applicationsets.yml
 

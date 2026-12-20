@@ -126,11 +126,14 @@ helmCharts:
     referenceGrant:
       create: true
       fromNamespaces:
+      - argocd
       - blog
       - educs
       - home-assistant
       - immich
+      - kube-system
       - mediaplatform
+      - monitoring
       - obsidianls
       - paperless
     resources:
