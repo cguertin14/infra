@@ -6,6 +6,7 @@ namespace: crowdsec
 resources:
 - resources/network-policy.yml
 - resources/exporter.yml
+- resources/pdb.yml
 
 images:
 - name: crowdsecurity/crowdsec

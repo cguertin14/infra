@@ -1,0 +1,20 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: crowdsec-appsec
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      k8s-app: crowdsec
+      type: appsec
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: crowdsec-envoy-bouncer
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: crowdsec-envoy-bouncer
