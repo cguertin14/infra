@@ -59,6 +59,12 @@ helmCharts:
       defaultBackupStorageLocation: backblaze
       features: EnableCSI
       uploaderType: kopia
+      repositoryMaintenanceJob:
+        repositoryConfigData:
+          name: "velero-repo-maintenance"
+          global:
+            # Keeps only the single most recent maintenance job per repo (or set to 0 to delete immediately after finishing)
+            keepLatestMaintenanceJobs: 1
       backupStorageLocation:
       - name: backblaze
         default: true
