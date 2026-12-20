@@ -185,7 +185,7 @@ helmCharts:
         value: crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules crowdsecurity/appsec-crs
       # Block the matched request without escalating WAF hits to shared IP bans.
       - name: DISABLE_SCENARIOS
-        value: value: crowdsecurity/appsec-vpatch crowdsecurity/appsec-native crowdsecurity/appsec-generic-test crowdsecurity/crowdsec-appsec-outofband
+        value: crowdsecurity/appsec-vpatch crowdsecurity/appsec-native crowdsecurity/appsec-generic-test crowdsecurity/crowdsec-appsec-outofband
       resources:
         requests:
           cpu: 100m
