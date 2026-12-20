@@ -169,18 +169,24 @@ helmCharts:
                   k8s-app: crowdsec
                   type: appsec
       configs:
-        obsidian-allow-put.yaml: |
-          name: custom/obsidian-allow-put
+        appsec-exceptions.yaml: |
+          name: custom/appsec-exceptions
           inband:
             pre_eval:
               - filter: req.Method == "PUT" && req.URL.Path startsWith "/obsidiannotes/"
                 apply:
                   - SkipProcessing("obsidian live sync PUT")
+              - filter: req.Method == "DELETE" && req.URL.Path startsWith "/api/assets"
+                apply:
+                  - SkipProcessing("immich asset delete")
           outofband:
             pre_eval:
               - filter: req.Method == "PUT" && req.URL.Path startsWith "/obsidiannotes/"
                 apply:
                   - SkipProcessing("obsidian live sync PUT")
+              - filter: req.Method == "DELETE" && req.URL.Path startsWith "/api/assets"
+                apply:
+                  - SkipProcessing("immich asset delete")
       acquisitions:
       - source: appsec
         listen_addr: 0.0.0.0:7422
@@ -191,7 +197,7 @@ helmCharts:
         appsec_configs:
         - crowdsecurity/appsec-default
         - crowdsecurity/crs
-        - custom/obsidian-allow-put
+        - custom/appsec-exceptions
         labels:
           type: appsec
       env:
