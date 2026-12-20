@@ -20,6 +20,12 @@ Use the existing Grafana login. No CrowdSec Console enrollment key is needed.
 Check parser throughput, active decisions, both bouncer connections and requests by action.
 Use `cscli` for administration.
 
+All panels use Prometheus through the existing ServiceMonitors. An active ban
+is a decision, not necessarily a blocked request. Compare the bouncers' cache
+sizes per replica rather than summing them. For individual IPs, expiration
+times and event details, use `cscli decisions list` and `cscli alerts inspect
+<alert-id>` on LAPI; these fields are not Prometheus labels.
+
 ## Verify detection after sync
 
 ```sh

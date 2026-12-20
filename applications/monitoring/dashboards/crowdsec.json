@@ -75,6 +75,87 @@
       "targets": [
         {"refId": "A", "expr": "sum by (action) (rate(bouncer_requests_total{namespace=\"crowdsec\"}[$__rate_interval]))", "legendFormat": "{{action}}"}
       ]
+    },
+    {
+      "id": 7,
+      "title": "Detection and enforcement",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 20, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 8,
+      "title": "Active bans by reason",
+      "description": "LAPI ban decisions currently in force, regardless of whether the source has returned.",
+      "type": "bargauge",
+      "gridPos": {"x": 0, "y": 21, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "topk(10, sum by (reason, origin) (cs_active_decisions{namespace=\"crowdsec\",action=\"ban\"}))", "instant": true, "legendFormat": "{{reason}} · {{origin}}"}
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Scenario triggers over selected range",
+      "description": "Estimated bucket overflows by scenario. A trigger does not always result in a ban.",
+      "type": "bargauge",
+      "gridPos": {"x": 12, "y": 21, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "topk(10, sum by (name) (increase(cs_bucket_overflowed_total{namespace=\"crowdsec\"}[$__range])))", "instant": true, "legendFormat": "{{name}}"}
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Envoy log lines per node",
+      "description": "Only agents on nodes with active Envoy traffic are expected to report lines.",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 29, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "eps", "min": 0}},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (machine) (rate(cs_filesource_hits_total{namespace=\"crowdsec\",service=\"crowdsec-agent-service\"}[$__rate_interval]))", "legendFormat": "{{machine}}"}
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Bouncer authorization latency",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 29, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0}},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "histogram_quantile(0.50, sum by (le) (rate(bouncer_request_duration_seconds_bucket{namespace=\"crowdsec\"}[$__rate_interval])))", "legendFormat": "P50"},
+        {"refId": "B", "expr": "histogram_quantile(0.95, sum by (le) (rate(bouncer_request_duration_seconds_bucket{namespace=\"crowdsec\"}[$__rate_interval])))", "legendFormat": "P95"},
+        {"refId": "C", "expr": "histogram_quantile(0.99, sum by (le) (rate(bouncer_request_duration_seconds_bucket{namespace=\"crowdsec\"}[$__rate_interval])))", "legendFormat": "P99"}
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Cached decisions by bouncer",
+      "description": "Each replica caches the same decisions. Compare the lines for each origin rather than adding them.",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 37, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"min": 0, "decimals": 0}},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "bouncer_decision_cache_size{namespace=\"crowdsec\"}", "legendFormat": "{{pod}} · {{origin}}"}
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Time since last decision sync",
+      "description": "Includes Prometheus scrape lag. A rising line indicates a stale decision cache.",
+      "type": "stat",
+      "gridPos": {"x": 12, "y": 37, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "s", "thresholds": {"mode": "absolute", "steps": [
+        {"color": "green", "value": null}, {"color": "orange", "value": 60}, {"color": "red", "value": 120}
+      ]}}},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "time() - bouncer_lapi_last_sync_timestamp_seconds{namespace=\"crowdsec\"}", "instant": true, "legendFormat": "{{pod}}"}
+      ]
     }
   ]
 }
