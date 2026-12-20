@@ -9,7 +9,7 @@ resources:
 
 images:
 - name: crowdsecurity/crowdsec
-  newTag: v1.8.2
+  newTag: v1.8.3
 - name: docker-registry.timtrense.com/tim/prometheus-crowdsec-exporter
   newTag: 2.0.0
 
