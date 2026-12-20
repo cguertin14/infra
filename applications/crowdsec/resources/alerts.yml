@@ -1,0 +1,116 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: crowdsec-rules
+spec:
+  groups:
+  # CrowdSec fails open (extAuth failOpen and WAF failOpen), so most failures
+  # remove protection without breaking traffic. These alerts are the only signal.
+  - name: crowdsec-availability
+    rules:
+    - alert: CrowdSecWorkloadUnavailable
+      annotations:
+        description: No available replica of `{{$labels.deployment}}` in the crowdsec namespace. Traffic is not being protected by it while failOpen is true.
+        summary: A CrowdSec workload has no available replicas.
+      expr: |
+        kube_deployment_status_replicas_available{namespace="crowdsec",deployment=~"crowdsec-(lapi|appsec|envoy-bouncer|exporter)"} < 1
+      for: 5m
+      labels:
+        severity: critical
+    - alert: CrowdSecWorkloadDegraded
+      annotations:
+        description: '`{{$labels.deployment}}` has fewer available replicas than desired for 15 minutes.'
+        summary: A CrowdSec workload is running below its desired replica count.
+      expr: |
+        kube_deployment_status_replicas_available{namespace="crowdsec",deployment=~"crowdsec-(lapi|appsec|envoy-bouncer|exporter)"}
+          < kube_deployment_spec_replicas{namespace="crowdsec",deployment=~"crowdsec-(lapi|appsec|envoy-bouncer|exporter)"}
+      for: 15m
+      labels:
+        severity: warning
+    - alert: CrowdSecScrapeTargetDown
+      annotations:
+        description: Prometheus cannot scrape `{{$labels.pod}}` (`{{$labels.service}}`) in the crowdsec namespace.
+        summary: A CrowdSec metrics target is down.
+      expr: |
+        up{namespace="crowdsec"} == 0
+      for: 10m
+      labels:
+        severity: warning
+    - alert: CrowdSecExporterDown
+      annotations:
+        description: The CrowdSec exporter is not scraped or cannot reach LAPI, so the threat intelligence panels are stale.
+        summary: CrowdSec exporter is down or disconnected from LAPI.
+      expr: |
+        (max(crowdsec_up{namespace="crowdsec",service="crowdsec-exporter"} * on (pod) up{namespace="crowdsec",service="crowdsec-exporter"}) or vector(0)) == 0
+      for: 10m
+      labels:
+        severity: warning
+    - alert: CrowdSecExporterPollErrors
+      annotations:
+        description: The exporter has failed LAPI polls for 15 minutes.
+        summary: CrowdSec exporter cannot poll LAPI.
+      expr: |
+        sum(increase(crowdsec_poll_errors_total{namespace="crowdsec"}[15m])) > 0
+      for: 15m
+      labels:
+        severity: warning
+  - name: crowdsec-enforcement
+    rules:
+    - alert: CrowdSecBouncerDisconnected
+      annotations:
+        description: Bouncer `{{$labels.pod}}` is not streaming decisions from LAPI. It enforces a stale decision cache.
+        summary: Envoy bouncer lost its LAPI stream.
+      expr: |
+        bouncer_lapi_stream_connected{namespace="crowdsec"} == 0
+      for: 5m
+      labels:
+        severity: critical
+    - alert: CrowdSecBouncerDecisionsStale
+      annotations:
+        description: Bouncer `{{$labels.pod}}` last synced decisions `{{$value | humanizeDuration}}` ago.
+        summary: Envoy bouncer decision sync is stale.
+      expr: |
+        time() - bouncer_lapi_last_sync_timestamp_seconds{namespace="crowdsec"} > 900
+      for: 5m
+      labels:
+        severity: warning
+    - alert: CrowdSecWAFErrors
+      annotations:
+        description: The Envoy bouncers saw `{{$value | printf "%.0f"}}` failed AppSec inspections in 10 minutes. Failed inspections fail open, so those requests were not checked.
+        summary: AppSec inspections are failing.
+      expr: |
+        sum(increase(bouncer_waf_errors_total{namespace="crowdsec"}[10m])) > 5
+      for: 5m
+      labels:
+        severity: warning
+  - name: crowdsec-appsec-pods
+    rules:
+    - alert: CrowdSecAppSecOOMKilled
+      annotations:
+        description: AppSec pod `{{$labels.pod}}` was OOMKilled and restarted. Inspection fails open until it is ready. Review the AppSec memory panel and limit.
+        summary: AppSec pod ran out of memory.
+      expr: |
+        increase(kube_pod_container_status_restarts_total{namespace="crowdsec",pod=~"crowdsec-appsec-.*",container="crowdsec-appsec"}[30m]) > 0
+          and on (namespace, pod, container)
+        kube_pod_container_status_last_terminated_reason{namespace="crowdsec",pod=~"crowdsec-appsec-.*",container="crowdsec-appsec",reason="OOMKilled"} == 1
+      labels:
+        severity: warning
+    - alert: CrowdSecPodRestarting
+      annotations:
+        description: '`{{$labels.pod}}` (`{{$labels.container}}`) restarted `{{$value | printf "%.0f"}}` times in 30 minutes.'
+        summary: A CrowdSec pod is restarting repeatedly.
+      expr: |
+        increase(kube_pod_container_status_restarts_total{namespace="crowdsec"}[30m]) > 2
+      labels:
+        severity: warning
+  - name: crowdsec-detection
+    rules:
+    - alert: CrowdSecNoLogsParsed
+      annotations:
+        description: No Envoy access log lines were parsed successfully by any CrowdSec agent for 3 hours. Access-log detection is blind.
+        summary: CrowdSec agents stopped parsing Envoy logs.
+      expr: |
+        sum(rate(cs_parser_hits_ok_total{namespace="crowdsec"}[30m])) == 0
+      for: 3h
+      labels:
+        severity: warning
