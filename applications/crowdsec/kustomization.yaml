@@ -74,9 +74,7 @@ helmCharts:
               token: "${REGISTRATION_TOKEN}"
               allowed_ranges:
               - "127.0.0.1/32"
-              - "192.168.0.0/16"
-              - "10.0.0.0/8"
-              - "172.16.0.0/12"
+              - "10.42.0.0/16"
         db_config:
           # Single LAPI instance on an ext4 RBD volume, not a shared filesystem.
           use_wal: true
