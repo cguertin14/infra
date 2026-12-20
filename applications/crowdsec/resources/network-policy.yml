@@ -16,6 +16,10 @@ spec:
           type: agent
     - podSelector:
         matchLabels:
+          k8s-app: crowdsec
+          type: appsec
+    - podSelector:
+        matchLabels:
           app.kubernetes.io/instance: crowdsec-envoy-bouncer
     - podSelector:
         matchLabels:
@@ -31,6 +35,25 @@ spec:
           app.kubernetes.io/name: prometheus
     ports:
     - port: 6060
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: appsec-ingress
+spec:
+  podSelector:
+    matchLabels:
+      k8s-app: crowdsec
+      type: appsec
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/instance: crowdsec-envoy-bouncer
+    ports:
+    - port: 7422
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

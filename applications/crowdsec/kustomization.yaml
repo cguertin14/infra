@@ -26,15 +26,14 @@ patches:
 # already uses the pod's node name, available through pod discovery.
 - target:
     kind: ServiceMonitor
-    name: crowdsec-(agent-)?service
+    name: crowdsec-((agent|appsec)-)?service
   patch: |-
     - op: remove
       path: /spec/attachMetadata
-# v1.8.2 can hang in rsync while populating /etc/crowdsec. Pre-seed it
-# without overwriting the mounted acquis.yaml, then run the normal entrypoint.
+# Pre-seed both workloads to avoid the rsync hang without replacing acquis.yaml.
 - target:
-    kind: DaemonSet
-    name: crowdsec-agent
+    kind: DaemonSet|Deployment
+    name: crowdsec-(agent|appsec)
   patch: |-
     - op: test
       path: /spec/template/spec/containers/0/command
@@ -112,7 +111,42 @@ helmCharts:
         serviceMonitor:
           enabled: true
     appsec:
-      enabled: false
+      enabled: true
+      replicas: 2
+      strategy:
+        type: RollingUpdate
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  k8s-app: crowdsec
+                  type: appsec
+      acquisitions:
+      - source: appsec
+        listen_addr: 0.0.0.0:7422
+        path: /
+        appsec_config: crowdsecurity/virtual-patching
+        labels:
+          type: appsec
+      env:
+      - name: COLLECTIONS
+        value: crowdsecurity/appsec-virtual-patching
+      # Block the matched request without escalating WAF hits to shared IP bans.
+      - name: DISABLE_SCENARIOS
+        value: crowdsecurity/appsec-vpatch crowdsecurity/appsec-native
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+        limits:
+          memory: 512Mi
+      metrics:
+        serviceMonitor:
+          enabled: true
 - name: envoy-proxy-bouncer
   releaseName: crowdsec-envoy-bouncer
   namespace: crowdsec
@@ -134,7 +168,31 @@ helmCharts:
         serviceMonitor:
           enabled: true
       waf:
-        enabled: false
+        enabled: true
+        appSecURL: http://crowdsec-appsec-service:7422
+        apiKeySecretRef:
+          name: crowdsec-credentials
+          key: BOUNCER_KEY_envoy
+        httpTimeout: 2s
+        failOpen: true
+        # An empty routes list inspects every host. Keep this allowlist explicit.
+        routes:
+        - hosts:
+          - cguertin.dev
+          - preview.cguertin.dev
+          - erabliereducoeursucre.com
+          - api.erabliereducoeursucre.com
+          - photos.cguertin.dev
+          - classeur.cguertin.dev
+          - ha.cguertin.dev
+          - jellyfin.media.cguertin.dev
+          - wizarr.media.cguertin.dev
+          - obsidianls.cguertin.dev
+          - gitops.k8s.cguertin.dev
+          - monitoring.k8s.cguertin.dev
+          - auth.k8s.cguertin.dev
+          path: /
+          port: 7422
     referenceGrant:
       create: true
       fromNamespaces:

@@ -328,6 +328,40 @@
       "targets": [
         {"refId": "A", "expr": "crowdsec_last_poll_duration_seconds{namespace=\"crowdsec\"}", "legendFormat": "{{pod}}"}
       ]
+    },
+    {
+      "id": 26,
+      "title": "AppSec · virtual patching",
+      "type": "row",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 86, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 27,
+      "title": "WAF requests · selected range",
+      "description": "Inspections and blocks are counted at AppSec. Bouncer errors fail open. A series may be absent until the first event.",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 87, "w": 12, "h": 7},
+      "fieldConfig": {"defaults": {"decimals": 0}},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum(increase(cs_appsec_reqs_total{namespace=\"crowdsec\"}[$__range]))", "instant": true, "legendFormat": "Inspected"},
+        {"refId": "B", "expr": "sum(increase(cs_appsec_block_total{namespace=\"crowdsec\"}[$__range]))", "instant": true, "legendFormat": "Blocked"},
+        {"refId": "C", "expr": "sum(increase(bouncer_waf_errors_total{namespace=\"crowdsec\"}[$__range]))", "instant": true, "legendFormat": "Errors"}
+      ]
+    },
+    {
+      "id": 28,
+      "title": "WAF rule matches · selected range",
+      "type": "table",
+      "gridPos": {"x": 12, "y": 87, "w": 12, "h": 7},
+      "fieldConfig": {"defaults": {"decimals": 0}},
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"rule_name": "Rule", "Value": "Matches"}}}],
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sort_desc(sum by (rule_name) (increase(cs_appsec_rule_hits{namespace=\"crowdsec\"}[$__range])) > 0)", "instant": true, "format": "table"}
+      ]
     }
   ]
 }

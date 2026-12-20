@@ -7,11 +7,28 @@ spec:
   - group: gateway.networking.k8s.io
     kind: HTTPRoute
     name: blog-active-cguertin-dev
+  extAuth:
+    failOpen: true
+    grpc:
+      backendRefs:
+      - name: crowdsec-envoy-bouncer
+        namespace: crowdsec
+        port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: blog-preview-crowdsec
+spec:
+  targetRefs:
   - group: gateway.networking.k8s.io
     kind: HTTPRoute
     name: blog-preview-cguertin-dev
   extAuth:
     failOpen: true
+    # Envoy rejects larger bodies with 413, even on fail-open policies.
+    bodyToExtAuth:
+      maxRequestBytes: 65536
     grpc:
       backendRefs:
       - name: crowdsec-envoy-bouncer

@@ -5,12 +5,13 @@ Node agents process Envoy access logs
 with `crowdsecurity/cri-logs` and `yanis-kouidri/envoy`. The Local API (LAPI)
 stores decisions and configuration on Ceph and uses CrowdSec's community API
 with the chart defaults. Both bouncers cache decisions for opted-in routes.
-AppSec is disabled.
+AppSec inspects request URLs and headers for every CrowdSec-protected host.
+Only `preview.cguertin.dev` also forwards request bodies.
 
 Both Helm charts use `valuesInline` in `kustomization.yaml`. KSOPS supplies the
 LAPI secret, agent registration token and shared bouncer key. Keep these stable
 across syncs. The ingress policies allow agents and bouncers to reach LAPI,
-Envoy proxies to reach the bouncer, and Prometheus to scrape all four services.
+Envoy proxies to reach the bouncer, and Prometheus to scrape all five services.
 
 ## Grafana
 
@@ -63,7 +64,7 @@ kubectl -n crowdsec exec <agent-pod> -- cscli metrics
 Confirm acquisition and parser counters increase with traffic. Idle agents on
 nodes without proxies are expected. Compare the parsed source IP with a known
 external client's address. The Envoy parser uses `downstream_remote_address`.
-Check that both bouncer pods sync successfully and all four ServiceMonitors
+Check that both bouncer pods sync successfully and all five ServiceMonitors
 have healthy targets. Review alerts for false positives before expanding coverage.
 
 ## IP enforcement
@@ -78,7 +79,8 @@ kubectl -n crowdsec describe referencegrant
 kubectl get securitypolicies.gateway.envoyproxy.io -A -o custom-columns='NAMESPACE:.metadata.namespace,POLICY:.metadata.name,REASON:.status.ancestors[*].conditions[*].reason'
 ```
 
-`blog-crowdsec` covers `cguertin.dev` and `preview.cguertin.dev`. `educs-crowdsec` covers
+`blog-crowdsec` covers `cguertin.dev` and `blog-preview-crowdsec` covers
+`preview.cguertin.dev`. `educs-crowdsec` covers
 `erabliereducoeursucre.com` (including `/api`) and `api.erabliereducoeursucre.com`.
 The `www` route only redirects to the protected site.
 
@@ -97,6 +99,38 @@ Check normal traffic, then use an approved short-lived decision for a dedicated
 external test IP. Confirm each opted-in host denies that client and recovers after
 expiry and cache refresh. `failOpen`
 allows requests on authorization errors; it does not override explicit bans.
+
+## AppSec virtual patching
+
+Sync `crowdsec` first. The two AppSec pods register with LAPI and accept
+inspection requests only from the Envoy bouncers on port 7422. The bouncers
+use their existing API key. IP checks run first. An AppSec error or a 2s
+timeout fails open for inspection; an explicit virtual patch match denies
+the current request. AppSec escalation scenarios are disabled. Existing
+access-log detection can still produce shared IP bans.
+
+```sh
+kubectl -n crowdsec get deploy crowdsec-appsec crowdsec-envoy-bouncer
+kubectl -n crowdsec exec deploy/crowdsec-appsec -- cscli appsec-configs list
+kubectl -n crowdsec exec deploy/crowdsec-appsec -- cscli appsec-rules list
+kubectl -n blog describe securitypolicy blog-preview-crowdsec
+```
+
+After `blog` syncs, verify both policies are accepted. The preview policy
+forwards bodies up to 64 KiB. Envoy rejects larger bodies with HTTP 413 even
+when `failOpen` is true. Production policies omit `bodyToExtAuth`: rules that
+require body content cannot inspect it. Verify an Immich upload over 64 KiB,
+Jellyfin playback and Home Assistant WebSocket connectivity after the rollout.
+Compare `sum(cs_appsec_reqs_total{namespace="crowdsec"})` before and after
+normal traffic and a scrape. Unmatched hosts can increment the bouncer's allow
+counter without an inspection. Review the dashboard's AppSec panels and check
+that `bouncer_waf_errors_total` stays flat.
+
+To pause inspection for one host, remove it from `config.waf.routes` but keep
+its IP policy. **An empty routes list inspects every host using the bouncer.**
+To roll back, set `config.waf.enabled: false` and remove `bodyToExtAuth` from
+the preview policy. Disable the AppSec deployment
+only after the bouncers stop sending requests.
 
 ## Expand or roll back
 
