@@ -20,6 +20,7 @@ resources:
 - resources/storage.yml
 - resources/httproutes.yml
 - resources/login-rate-limit.yml
+- resources/crowdsec-security-policy.yml
 - resources/kiosk-deployment.yml
 - resources/kiosk-service.yml
 - resources/kiosk-security-policy.yml

@@ -1,0 +1,19 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: obsidianls-crowdsec
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: obsidianls
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: obsidianls-auth
+  extAuth:
+    failOpen: true
+    grpc:
+      backendRefs:
+      - name: crowdsec-envoy-bouncer
+        namespace: crowdsec
+        port: 8080

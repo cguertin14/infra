@@ -1,0 +1,25 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: mediaplatform-crowdsec
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: jellyfin
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: jellyfin-login
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: wizarr
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: wizarr-login
+  extAuth:
+    failOpen: true
+    grpc:
+      backendRefs:
+      - name: crowdsec-envoy-bouncer
+        namespace: crowdsec
+        port: 8080

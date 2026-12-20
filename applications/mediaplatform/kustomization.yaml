@@ -12,6 +12,7 @@ resources:
 - resources/wizarr-login-rate-limit.yml
 - resources/jellyfin-login-rate-limit.yml
 - resources/security-policy.yml
+- resources/crowdsec-security-policy.yml
 - resources/backend-traffic-policy.yml
 
 generators:

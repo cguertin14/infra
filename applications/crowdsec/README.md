@@ -46,22 +46,30 @@ have healthy targets. Review alerts for false positives before expanding coverag
 
 ## IP enforcement
 
-Sync the `crowdsec` ReferenceGrant before the application policies. Confirm
-the grant permits `SecurityPolicy` references from `blog` and `educs` to
-`crowdsec-envoy-bouncer` only. Check policy acceptance and route status:
+Ship the `crowdsec` ReferenceGrant update first. Wait for Argo CD to sync it
+before shipping policies in other applications. Confirm the grant permits
+`SecurityPolicy` references from each opted-in namespace to `crowdsec-envoy-bouncer`
+only. Check each policy for `Accepted=True`:
 
 ```sh
 kubectl -n crowdsec describe referencegrant
-kubectl -n blog describe securitypolicy blog-crowdsec
-kubectl -n educs describe securitypolicy educs-crowdsec
+kubectl get securitypolicies.gateway.envoyproxy.io -A -o custom-columns='NAMESPACE:.metadata.namespace,POLICY:.metadata.name,REASON:.status.ancestors[*].conditions[*].reason'
 ```
 
 `blog-crowdsec` covers `cguertin.dev`. `educs-crowdsec` covers
 `erabliereducoeursucre.com` (including `/api`) and `api.erabliereducoeursucre.com`.
 The `www` route only redirects to the protected site.
 
+| Namespace | Additional protected hosts | Separate auth routes |
+| --- | --- | --- |
+| home-assistant | `ha.cguertin.dev` | — |
+| immich | `photos.cguertin.dev` | `immich-login` |
+| mediaplatform | `jellyfin.media.cguertin.dev`, `wizarr.media.cguertin.dev` | `jellyfin-login`, `wizarr-login` |
+| obsidianls | `obsidianls.cguertin.dev` | `obsidianls-auth` |
+| paperless | `classeur.cguertin.dev` | `paperless-login` |
+
 Check normal traffic, then use an approved short-lived decision for a dedicated
-external test IP. Confirm all three hosts deny that client and recover after
+external test IP. Confirm each opted-in host denies that client and recovers after
 expiry and cache refresh. `failOpen`
 allows requests on authorization errors; it does not override explicit bans.
 

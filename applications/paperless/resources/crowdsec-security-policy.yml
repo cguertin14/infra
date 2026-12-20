@@ -1,0 +1,19 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: paperless-crowdsec
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: paperless
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: paperless-login
+  extAuth:
+    failOpen: true
+    grpc:
+      backendRefs:
+      - name: crowdsec-envoy-bouncer
+        namespace: crowdsec
+        port: 8080

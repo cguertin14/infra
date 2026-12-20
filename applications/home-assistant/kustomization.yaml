@@ -8,6 +8,7 @@ resources:
 - resources/voice-assistant-whisper.yml
 - resources/voice-assistant-piper.yml
 - resources/httproute.yml
+- resources/crowdsec-security-policy.yml
 
 patches:
 - path: patches/home-assistant-hostnetwork-patch.yml

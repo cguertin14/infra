@@ -128,6 +128,11 @@ helmCharts:
       fromNamespaces:
       - blog
       - educs
+      - home-assistant
+      - immich
+      - mediaplatform
+      - obsidianls
+      - paperless
     resources:
       requests:
         cpu: 25m

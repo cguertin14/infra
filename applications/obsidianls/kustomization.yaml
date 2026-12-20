@@ -21,6 +21,7 @@ generators:
 resources:
 - resources/httproute.yml
 - resources/rate-limit.yml
+- resources/crowdsec-security-policy.yml
 - metrics/service-monitor.yml
 - metrics/prometheus-rules.yml
 
