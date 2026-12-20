@@ -128,6 +128,7 @@ configMapGenerator:
       argocd.argoproj.io/sync-options: Replace=true
   files:
   - dashboards/velero.json
+  - dashboards/crowdsec.json
 - name: grafana-dashboards-custom-5
   namespace: monitoring
   options:

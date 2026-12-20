@@ -1,0 +1,80 @@
+{
+  "uid": "crowdsec",
+  "title": "CrowdSec",
+  "tags": ["security", "envoy"],
+  "schemaVersion": 39,
+  "refresh": "30s",
+  "time": {"from": "now-6h", "to": "now"},
+  "templating": {
+    "list": [
+      {"name": "datasource", "label": "Prometheus", "type": "datasource", "query": "prometheus", "refresh": 1}
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Healthy scrape targets by service",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 16, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (service) (up{namespace=\"crowdsec\"})", "instant": true, "legendFormat": "{{service}}"}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Bouncers connected to LAPI",
+      "type": "stat",
+      "gridPos": {"x": 16, "y": 0, "w": 8, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "fieldConfig": {"defaults": {"thresholds": {"mode": "absolute", "steps": [
+        {"color": "red", "value": null}, {"color": "orange", "value": 1}, {"color": "green", "value": 2}
+      ]}}},
+      "targets": [
+        {"refId": "A", "expr": "sum(bouncer_lapi_stream_connected{namespace=\"crowdsec\"})", "instant": true}
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Envoy log parsing (events/s)",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum(rate(cs_parser_hits_ok_total{namespace=\"crowdsec\"}[$__rate_interval]))", "legendFormat": "Parsed"},
+        {"refId": "B", "expr": "sum(rate(cs_parser_hits_ko_total{namespace=\"crowdsec\"}[$__rate_interval]))", "legendFormat": "Unparsed"}
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Active decisions by origin and action",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (origin, action) (cs_active_decisions{namespace=\"crowdsec\"})", "legendFormat": "{{origin}} · {{action}}"}
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Local alerts by reason",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 12, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (reason) (cs_alerts{namespace=\"crowdsec\"})", "legendFormat": "{{reason}}"}
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Bouncer requests by action (requests/s)",
+      "description": "Expect no requests until an HTTPRoute opts in to enforcement.",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 12, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (action) (rate(bouncer_requests_total{namespace=\"crowdsec\"}[$__rate_interval]))", "legendFormat": "{{action}}"}
+      ]
+    }
+  ]
+}

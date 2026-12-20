@@ -1,0 +1,104 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: crowdsec
+
+resources:
+- resources/network-policy.yml
+
+generators:
+- secrets-generator.yml
+
+helmCharts:
+- name: crowdsec
+  releaseName: crowdsec
+  namespace: crowdsec
+  repo: https://crowdsecurity.github.io/helm-charts
+  version: 0.24.3
+  skipTests: true
+  valuesInline:
+    container_runtime: containerd
+    secrets:
+      externalSecret:
+        name: crowdsec-credentials
+    lapi:
+      env:
+      - name: BOUNCER_KEY_envoy
+        valueFrom:
+          secretKeyRef:
+            name: crowdsec-credentials
+            key: BOUNCER_KEY_envoy
+      persistentVolume:
+        data:
+          storageClassName: ceph-block
+          size: 2Gi
+        config:
+          storageClassName: ceph-block
+          size: 1Gi
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 512Mi
+      metrics:
+        serviceMonitor:
+          enabled: true
+    agent:
+      # The proxy pods also contain a shutdown-manager sidecar.
+      additionalAcquisition:
+      - source: file
+        filenames:
+        - /var/log/containers/envoy-envoy-gateway-system-envoy-gateway-*_envoy-gateway-system_envoy-*.log
+        force_inotify: true
+        labels:
+          type: containerd
+          program: envoy
+      env:
+      - name: PARSERS
+        value: crowdsecurity/cri-logs
+      - name: COLLECTIONS
+        value: yanis-kouidri/envoy
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 384Mi
+      metrics:
+        serviceMonitor:
+          enabled: true
+    appsec:
+      enabled: false
+- name: envoy-proxy-bouncer
+  releaseName: crowdsec-envoy-bouncer
+  namespace: crowdsec
+  repo: oci://ghcr.io/kdwils/charts
+  version: 0.8.5
+  valuesInline:
+    fullnameOverride: crowdsec-envoy-bouncer
+    replicaCount: 2
+    config:
+      bouncer:
+        enabled: true
+        lapiURL: http://crowdsec-service:8080
+        metrics: true
+        apiKeySecretRef:
+          name: crowdsec-credentials
+          key: BOUNCER_KEY_envoy
+      prometheus:
+        enabled: true
+        serviceMonitor:
+          enabled: true
+      waf:
+        enabled: false
+    # Enable per namespace only after verifying detection and decision sync.
+    referenceGrant:
+      create: false
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 128Mi
