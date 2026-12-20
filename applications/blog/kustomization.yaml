@@ -12,6 +12,7 @@ resources:
 - resources/autoscaler.yml
 - resources/pdb.yml
 - resources/namespace.yml
+- resources/crowdsec-security-policy.yml
 - httproutes.yml
 
 images:

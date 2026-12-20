@@ -1,0 +1,19 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: educs-crowdsec
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: educs-frontend
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: educs-backend
+  extAuth:
+    failOpen: true
+    grpc:
+      backendRefs:
+      - name: crowdsec-envoy-bouncer
+        namespace: crowdsec
+        port: 8080

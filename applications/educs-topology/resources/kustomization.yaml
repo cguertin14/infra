@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
 - namespace.yml
 - pdb.yml
+- crowdsec-security-policy.yml
 
 generators:
 - secrets-generator.yml

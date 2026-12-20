@@ -1,10 +1,10 @@
 # CrowdSec rollout
 
 The `namespaced-apps` ApplicationSet deploys this directory on merge to `main`.
-The first sync enables **detection only**. Node agents process Envoy access logs
+Node agents process Envoy access logs
 with `crowdsecurity/cri-logs` and `yanis-kouidri/envoy`. The Local API (LAPI)
 stores decisions and configuration on Ceph and uses CrowdSec's community API
-with the chart defaults. Both bouncers cache decisions, but no route calls them.
+with the chart defaults. Both bouncers cache decisions for opted-in routes.
 AppSec is disabled.
 
 Both Helm charts use `valuesInline` in `kustomization.yaml`. KSOPS supplies the
@@ -17,8 +17,7 @@ Envoy proxies to reach the bouncer, and Prometheus to scrape all three services.
 The monitoring application provisions the [CrowdSec dashboard](https://monitoring.k8s.cguertin.dev/d/crowdsec/crowdsec).
 Use the existing Grafana login. No CrowdSec Console enrollment key is needed.
 
-During observation, check parser throughput, active decisions and both bouncer
-connections. Bouncer request activity starts only after a route opts in.
+Check parser throughput, active decisions, both bouncer connections and requests by action.
 Use `cscli` for administration.
 
 ## Verify detection after sync
@@ -42,60 +41,34 @@ kubectl -n crowdsec exec <agent-pod> -- cscli metrics
 Confirm acquisition and parser counters increase with traffic. Idle agents on
 nodes without proxies are expected. Compare the parsed source IP with a known
 external client's address. The Envoy parser uses `downstream_remote_address`.
-Check that both bouncer pods sync successfully (they share one LAPI identity)
-and all three ServiceMonitors have healthy targets. Review alerts for false
-positives for 3–7 days before enabling enforcement.
+Check that both bouncer pods sync successfully and all three ServiceMonitors
+have healthy targets. Review alerts for false positives before expanding coverage.
 
-## Canary: preview.cguertin.dev
+## IP enforcement
 
-First inspect `kubectl -n blog describe httproute`. An earlier cluster check
-reported `RouteRulesOverlap` between `blog-preview-cguertin-dev` and the untracked
-`blog-preview-preview-cguertin-dev`. Establish ownership and resolve the overlap
-before proceeding. Confirm the managed route serves preview requests.
+Sync the `crowdsec` ReferenceGrant before the application policies. Confirm
+the grant permits `SecurityPolicy` references from `blog` and `educs` to
+`crowdsec-envoy-bouncer` only. Check policy acceptance and route status:
 
-In a separate Git change, replace the bouncer's `referenceGrant` values with:
-
-```yaml
-referenceGrant:
-  create: true
-  fromNamespaces:
-  - blog
+```sh
+kubectl -n crowdsec describe referencegrant
+kubectl -n blog describe securitypolicy blog-crowdsec
+kubectl -n educs describe securitypolicy educs-crowdsec
 ```
 
-After Argo CD syncs the grant, add the following as
-`applications/blog/resources/crowdsec-security-policy.yml` and list it under
-`resources` in `applications/blog/kustomization.yaml`:
+`blog-crowdsec` covers `cguertin.dev`. `educs-crowdsec` covers
+`erabliereducoeursucre.com` (including `/api`) and `api.erabliereducoeursucre.com`.
+The `www` route only redirects to the protected site.
 
-```yaml
-apiVersion: gateway.envoyproxy.io/v1alpha1
-kind: SecurityPolicy
-metadata:
-  name: blog-crowdsec
-spec:
-  targetRefs:
-  - group: gateway.networking.k8s.io
-    kind: HTTPRoute
-    name: blog-preview-cguertin-dev
-  extAuth:
-    failOpen: true
-    grpc:
-      backendRefs:
-      - group: ""
-        kind: Service
-        name: crowdsec-envoy-bouncer
-        namespace: crowdsec
-        port: 8080
-```
-
-Verify `kubectl -n blog describe securitypolicy blog-crowdsec` shows acceptance.
 Check normal traffic, then use an approved short-lived decision for a dedicated
-external test IP. Confirm preview denies requests from that client, production
-still works, and preview recovers after expiry and cache refresh. `failOpen`
+external test IP. Confirm all three hosts deny that client and recover after
+expiry and cache refresh. `failOpen`
 allows requests on authorization errors; it does not override explicit bans.
 
 ## Expand or roll back
 
-Add `blog-active-cguertin-dev` to `targetRefs` only after the canary passes.
+Resolve `RouteRulesOverlap` between `blog-preview-cguertin-dev` and
+`blog-preview-preview-cguertin-dev` before adding preview.
 For other apps, grant the namespace first and opt in individual routes. Preserve
 existing OAuth2 Proxy `extAuth` policies until authorization composition is tested.
 

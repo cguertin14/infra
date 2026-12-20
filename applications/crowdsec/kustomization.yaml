@@ -10,6 +10,14 @@ generators:
 - secrets-generator.yml
 
 patches:
+# Node metadata requires cluster-wide node access. The machine relabeling
+# already uses the pod's node name, available through pod discovery.
+- target:
+    kind: ServiceMonitor
+    name: crowdsec-(agent-)?service
+  patch: |-
+    - op: remove
+      path: /spec/attachMetadata
 # v1.8.2 can hang in rsync while populating /etc/crowdsec. Pre-seed it
 # without overwriting the mounted acquis.yaml, then run the normal entrypoint.
 - target:
@@ -115,9 +123,11 @@ helmCharts:
           enabled: true
       waf:
         enabled: false
-    # Enable per namespace only after verifying detection and decision sync.
     referenceGrant:
-      create: false
+      create: true
+      fromNamespaces:
+      - blog
+      - educs
     resources:
       requests:
         cpu: 25m
