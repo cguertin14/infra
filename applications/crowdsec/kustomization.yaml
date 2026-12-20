@@ -82,6 +82,12 @@ helmCharts:
             max_age: 31d
             max_items: 5000
       profiles.yaml: |
+        name: appsec_crs_observe_only
+        filters:
+        - Alert.GetScenario() startsWith "crowdsecurity/crs"
+        decisions: []
+        on_success: break
+        ---
         name: progressive_ip_remediation
         filters:
         - Alert.Remediation == true && Alert.GetScope() == "Ip"
@@ -168,21 +174,24 @@ helmCharts:
         # Allow slow LAPI key checks without consuming the full 2s WAF budget.
         auth_timeout: 1s
         path: /
-        appsec_config: crowdsecurity/virtual-patching
+        # vpatch + generic rules block in-band; CRS is out-of-band and alert-only.
+        appsec_configs:
+        - crowdsecurity/appsec-default
+        - crowdsecurity/crs
         labels:
           type: appsec
       env:
       - name: COLLECTIONS
-        value: crowdsecurity/appsec-virtual-patching
+        value: crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules crowdsecurity/appsec-crs
       # Block the matched request without escalating WAF hits to shared IP bans.
       - name: DISABLE_SCENARIOS
-        value: crowdsecurity/appsec-vpatch crowdsecurity/appsec-native
+        value: value: crowdsecurity/appsec-vpatch crowdsecurity/appsec-native crowdsecurity/appsec-generic-test crowdsecurity/crowdsec-appsec-outofband
       resources:
         requests:
           cpu: 100m
-          memory: 512Mi
+          memory: 1Gi
         limits:
-          memory: 512Mi
+          memory: 1Gi
       metrics:
         serviceMonitor:
           enabled: true
