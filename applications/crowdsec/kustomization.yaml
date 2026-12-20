@@ -173,9 +173,14 @@ helmCharts:
           name: custom/obsidian-allow-put
           inband:
             pre_eval:
-              - filter: req.Method == "PUT" && req.URI startsWith "/obsidiannotes/"
+              - filter: req.Method == "PUT" && req.URL.Path startsWith "/obsidiannotes/"
                 apply:
-                  - CancelPAM()
+                  - SkipProcessing("obsidian live sync PUT")
+          outofband:
+            pre_eval:
+              - filter: req.Method == "PUT" && req.URL.Path startsWith "/obsidiannotes/"
+                apply:
+                  - SkipProcessing("obsidian live sync PUT")
       acquisitions:
       - source: appsec
         listen_addr: 0.0.0.0:7422
