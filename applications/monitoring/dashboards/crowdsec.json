@@ -340,10 +340,23 @@
     {
       "id": 27,
       "title": "WAF requests · selected range",
-      "description": "Inspections and blocks are counted at AppSec. Bouncer errors fail open. A series may be absent until the first event.",
+      "description": "Estimated counts over the selected range. Inspected is traffic volume, not a health score. Errors are failed inspections that fail open. A series may be absent until the first event.",
       "type": "stat",
       "gridPos": {"x": 0, "y": 87, "w": 12, "h": 7},
-      "fieldConfig": {"defaults": {"decimals": 0}},
+      "fieldConfig": {
+        "defaults": {"decimals": 0, "color": {"mode": "fixed", "fixedColor": "blue"}},
+        "overrides": [
+          {"matcher": {"id": "byFrameRefID", "options": "B"}, "properties": [
+            {"id": "color", "value": {"mode": "fixed", "fixedColor": "orange"}}
+          ]},
+          {"matcher": {"id": "byFrameRefID", "options": "C"}, "properties": [
+            {"id": "color", "value": {"mode": "thresholds"}},
+            {"id": "thresholds", "value": {"mode": "absolute", "steps": [
+              {"color": "green", "value": null}, {"color": "red", "value": 1}
+            ]}}
+          ]}
+        ]
+      },
       "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "targets": [
         {"refId": "A", "expr": "sum(increase(cs_appsec_reqs_total{namespace=\"crowdsec\"}[$__range]))", "instant": true, "legendFormat": "Inspected"},
