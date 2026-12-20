@@ -168,6 +168,14 @@ helmCharts:
                 matchLabels:
                   k8s-app: crowdsec
                   type: appsec
+      configs:
+        obsidian-allow-put.yaml: |
+          name: custom/obsidian-allow-put
+          inband:
+            pre_eval:
+              - filter: req.Method == "PUT" && req.URI startsWith "/obsidiannotes/"
+                apply:
+                  - CancelPAM()
       acquisitions:
       - source: appsec
         listen_addr: 0.0.0.0:7422
@@ -178,6 +186,7 @@ helmCharts:
         appsec_configs:
         - crowdsecurity/appsec-default
         - crowdsecurity/crs
+        - custom/obsidian-allow-put
         labels:
           type: appsec
       env:
