@@ -171,22 +171,19 @@ helmCharts:
       configs:
         appsec-exceptions.yaml: |
           name: custom/appsec-exceptions
-          inband:
-            pre_eval:
-              - filter: req.Method == "PUT" && req.URL.Path startsWith "/obsidiannotes/"
-                apply:
-                  - SkipProcessing("obsidian live sync PUT")
-              - filter: req.Method == "DELETE" && req.URL.Path startsWith "/api/assets"
-                apply:
-                  - SkipProcessing("immich asset delete")
+          # CRS rule 911100 only allows GET/HEAD/POST/OPTIONS by default, which
+          # generates false-positive alerts on normal REST/sync traffic (PUT, PATCH,
+          # DELETE) from apps like Obsidian, Immich, Paperless, Jellyfin, and HA.
           outofband:
             pre_eval:
-              - filter: req.Method == "PUT" && req.URL.Path startsWith "/obsidiannotes/"
+              - filter: "true"
                 apply:
-                  - SkipProcessing("obsidian live sync PUT")
-              - filter: req.Method == "DELETE" && req.URL.Path startsWith "/api/assets"
+                  - RemoveOutBandRuleByID(911100)
+          inband:
+            pre_eval:
+              - filter: "true"
                 apply:
-                  - SkipProcessing("immich asset delete")
+                  - RemoveInBandRuleByID(911100)
       acquisitions:
       - source: appsec
         listen_addr: 0.0.0.0:7422
