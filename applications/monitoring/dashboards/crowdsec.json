@@ -88,22 +88,32 @@
       "id": 8,
       "title": "Active bans by reason",
       "description": "LAPI ban decisions currently in force, regardless of whether the source has returned.",
-      "type": "bargauge",
+      "type": "table",
       "gridPos": {"x": 0, "y": 21, "w": 12, "h": 8},
+      "transformations": [{"id": "organize", "options": {
+        "excludeByName": {"Time": true},
+        "indexByName": {"reason": 0, "origin": 1, "Value": 2},
+        "renameByName": {"reason": "Reason", "origin": "Origin", "Value": "Active bans"}
+      }}],
       "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "targets": [
-        {"refId": "A", "expr": "topk(10, sum by (reason, origin) (cs_active_decisions{namespace=\"crowdsec\",action=\"ban\"}))", "instant": true, "legendFormat": "{{reason}} · {{origin}}"}
+        {"refId": "A", "expr": "sort_desc(sum by (reason, origin) (cs_active_decisions{namespace=\"crowdsec\",action=\"ban\"}) > 0)", "instant": true, "format": "table"}
       ]
     },
     {
       "id": 9,
       "title": "Scenario triggers over selected range",
       "description": "Estimated bucket overflows by scenario. A trigger does not always result in a ban.",
-      "type": "bargauge",
+      "type": "table",
       "gridPos": {"x": 12, "y": 21, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"decimals": 0}},
+      "transformations": [{"id": "organize", "options": {
+        "excludeByName": {"Time": true},
+        "renameByName": {"name": "Scenario", "Value": "Triggers"}
+      }}],
       "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "targets": [
-        {"refId": "A", "expr": "topk(10, sum by (name) (increase(cs_bucket_overflowed_total{namespace=\"crowdsec\"}[$__range])))", "instant": true, "legendFormat": "{{name}}"}
+        {"refId": "A", "expr": "sort_desc(sum by (name) (increase(cs_bucket_overflowed_total{namespace=\"crowdsec\"}[$__range])))", "instant": true, "format": "table"}
       ]
     },
     {
