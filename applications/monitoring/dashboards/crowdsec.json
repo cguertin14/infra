@@ -331,7 +331,7 @@
     },
     {
       "id": 26,
-      "title": "AppSec · virtual patching",
+      "title": "AppSec · WAF (virtual patching, generic rules, CRS)",
       "type": "row",
       "collapsed": false,
       "gridPos": {"x": 0, "y": 86, "w": 24, "h": 1},
@@ -374,6 +374,53 @@
       "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "targets": [
         {"refId": "A", "expr": "sort_desc(sum by (rule_name) (increase(cs_appsec_rule_hits{namespace=\"crowdsec\"}[$__range])) > 0)", "instant": true, "format": "table"}
+      ]
+    },
+    {
+      "id": 29,
+      "title": "WAF inspected vs blocked (requests/s)",
+      "description": "Inspected is on the left axis; blocked requests and failed inspections (which fail open) are on the right. A block spike without a matching rise in inspected traffic, especially right after a rule or host change, points to a false positive.",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 94, "w": 12, "h": 8},
+      "fieldConfig": {
+        "defaults": {"min": 0, "unit": "reqps"},
+        "overrides": [
+          {"matcher": {"id": "byName", "options": "Blocked"}, "properties": [
+            {"id": "custom.axisPlacement", "value": "right"},
+            {"id": "color", "value": {"mode": "fixed", "fixedColor": "orange"}}
+          ]},
+          {"matcher": {"id": "byName", "options": "Errors"}, "properties": [
+            {"id": "custom.axisPlacement", "value": "right"},
+            {"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}
+          ]}
+        ]
+      },
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum(rate(cs_appsec_reqs_total{namespace=\"crowdsec\"}[$__rate_interval]))", "legendFormat": "Inspected"},
+        {"refId": "B", "expr": "sum(rate(cs_appsec_block_total{namespace=\"crowdsec\"}[$__rate_interval]))", "legendFormat": "Blocked"},
+        {"refId": "C", "expr": "sum(rate(bouncer_waf_errors_total{namespace=\"crowdsec\"}[$__rate_interval]))", "legendFormat": "Errors"}
+      ]
+    },
+    {
+      "id": 30,
+      "title": "AppSec pod memory",
+      "description": "Working set per AppSec pod. The red line is the 1 GiB container limit. An OOMKill restarts the pod and inspection fails open until it is ready again.",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 94, "w": 12, "h": 8},
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "unit": "bytes",
+          "custom": {"thresholdsStyle": {"mode": "line"}},
+          "thresholds": {"mode": "absolute", "steps": [
+            {"color": "green", "value": null}, {"color": "red", "value": 1073741824}
+          ]}
+        }
+      },
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "container_memory_working_set_bytes{namespace=\"crowdsec\",pod=~\"crowdsec-appsec-.*\",container=\"crowdsec-appsec\"}", "legendFormat": "{{pod}}"}
       ]
     }
   ]

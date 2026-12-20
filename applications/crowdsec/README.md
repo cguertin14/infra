@@ -100,37 +100,65 @@ external test IP. Confirm each opted-in host denies that client and recovers aft
 expiry and cache refresh. `failOpen`
 allows requests on authorization errors; it does not override explicit bans.
 
-## AppSec virtual patching
+## AppSec WAF
 
 Sync `crowdsec` first. The two AppSec pods register with LAPI and accept
 inspection requests only from the Envoy bouncers on port 7422. The bouncers
 use their existing API key. IP checks run first. An AppSec error or a 2s
-timeout fails open for inspection; an explicit virtual patch match denies
-the current request. AppSec escalation scenarios are disabled. Existing
+timeout fails open for inspection.
+
+One listener merges two configs. `crowdsecurity/appsec-default` runs the
+virtual patches (`vpatch-*`) and the generic rules in-band: a match denies the
+current request. `crowdsecurity/crs` runs the OWASP Core Rule Set out-of-band:
+matches only raise alerts and never deny a request.
+
+Only the `crowdsecurity/appsec-vpatch` scenario is enabled. It bans an IP
+(through `progressive_ip_remediation`) when that IP trips two distinct in-band
+rules within 60s; vpatch and generic rules both count. `appsec-native`,
+`appsec-generic-test` and `crowdsec-appsec-outofband` stay disabled through
+`DISABLE_SCENARIOS`, so CRS matches never create bans. The
+`appsec_crs_observe_only` profile sits ahead of the other profiles and drops
+alerts whose scenario starts with `crowdsecurity/crs`. If that name stops
+matching, CRS alerts fall through to the 4h progressive ban. Existing
 access-log detection can still produce shared IP bans.
+
+`cscli hub list` reports the three AppSec collections as tainted because of the
+disabled scenarios. This is expected; do not force-upgrade to clear it.
 
 ```sh
 kubectl -n crowdsec get deploy crowdsec-appsec crowdsec-envoy-bouncer
 kubectl -n crowdsec exec deploy/crowdsec-appsec -- cscli appsec-configs list
 kubectl -n crowdsec exec deploy/crowdsec-appsec -- cscli appsec-rules list
+kubectl -n crowdsec exec deploy/crowdsec-appsec -- cscli scenarios list | grep appsec
 kubectl -n blog describe securitypolicy blog-preview-crowdsec
 ```
 
 After `blog` syncs, verify both policies are accepted. The preview policy
 forwards bodies up to 64 KiB. Envoy rejects larger bodies with HTTP 413 even
 when `failOpen` is true. Production policies omit `bodyToExtAuth`: rules that
-require body content cannot inspect it. Verify an Immich upload over 64 KiB,
-Jellyfin playback and Home Assistant WebSocket connectivity after the rollout.
-Compare `sum(cs_appsec_reqs_total{namespace="crowdsec"})` before and after
-normal traffic and a scrape. Unmatched hosts can increment the bouncer's allow
-counter without an inspection. Review the dashboard's AppSec panels and check
-that `bouncer_waf_errors_total` stays flat.
+require body content, including most of CRS, cannot inspect it there. Verify
+an Immich upload over 64 KiB, Jellyfin playback and Home Assistant WebSocket
+connectivity after the rollout. Compare
+`sum(cs_appsec_reqs_total{namespace="crowdsec"})` before and after normal
+traffic and a scrape. Unmatched hosts can increment the bouncer's allow
+counter without an inspection. Review the dashboard's AppSec panels, check
+that `bouncer_waf_errors_total` stays flat, and keep AppSec pod memory below
+its 1Gi limit: an OOMKill silently disables inspection.
+
+Review CRS alerts with `cscli alerts list` on LAPI, grouped by rule and host,
+before relying on them. Do not switch a host to blocking CRS
+(`crowdsecurity/appsec-crs-inband`) without exclusions for Immich, Jellyfin
+and Home Assistant.
 
 To pause inspection for one host, remove it from `config.waf.routes` but keep
 its IP policy. **An empty routes list inspects every host using the bouncer.**
-To roll back, set `config.waf.enabled: false` and remove `bodyToExtAuth` from
-the preview policy. Disable the AppSec deployment
-only after the bouncers stop sending requests.
+To stop AppSec bans, add `crowdsecurity/appsec-vpatch` back to
+`DISABLE_SCENARIOS`; existing decisions expire on their own or can be removed
+with `cscli decisions delete --scenario crowdsecurity/appsec-vpatch`. To drop
+CRS, remove `crowdsecurity/crs` from `appsec_configs`. To roll back entirely,
+set `config.waf.enabled: false` and remove `bodyToExtAuth` from the preview
+policy. Disable the AppSec deployment only after the bouncers stop sending
+requests.
 
 ## Expand or roll back
 
