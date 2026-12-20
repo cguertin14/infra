@@ -204,11 +204,40 @@
       ]
     },
     {
+      "id": 25,
+      "title": "Alert breakdown by source and target",
+      "description": "One row per combination of source country, network, first recorded target and scenario. Counts include retained alerts loaded at exporter startup. Decisions include expired decisions and are not blocked request counts.",
+      "type": "table",
+      "gridPos": {"x": 0, "y": 50, "w": 24, "h": 9},
+      "options": {"showHeader": true, "sortBy": [{"displayName": "Alerts", "desc": true}]},
+      "fieldConfig": {
+        "defaults": {"decimals": 0, "custom": {"filterable": true}},
+        "overrides": [
+          {"matcher": {"id": "byRegexp", "options": "^(Alerts|Events|Decisions)$"}, "properties": [{"id": "custom.width", "value": 110}, {"id": "noValue", "value": "0"}]},
+          {"matcher": {"id": "byRegexp", "options": "^(Country|ASN)$"}, "properties": [{"id": "custom.width", "value": 100}]}
+        ]
+      },
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "sum by (country, as_number, as_name, target_host, path_group, scenario) (crowdsec_alerts_grand_total{namespace=\"crowdsec\"}) > 0", "instant": true, "format": "table"},
+        {"refId": "B", "expr": "sum by (country, as_number, as_name, target_host, path_group, scenario) (crowdsec_events_grand_total{namespace=\"crowdsec\"})", "instant": true, "format": "table"},
+        {"refId": "C", "expr": "sum by (country, as_number, as_name, target_host, path_group, scenario) (crowdsec_decisions_grand_total{namespace=\"crowdsec\"})", "instant": true, "format": "table"}
+      ],
+      "transformations": [
+        {"id": "merge", "options": {}},
+        {"id": "organize", "options": {
+          "excludeByName": {"Time": true},
+          "indexByName": {"target_host": 0, "path_group": 1, "scenario": 2, "country": 3, "as_number": 4, "as_name": 5, "Value #A": 6, "Value #B": 7, "Value #C": 8},
+          "renameByName": {"target_host": "Host", "path_group": "Path group", "scenario": "Scenario", "country": "Country", "as_number": "ASN", "as_name": "Network", "Value #A": "Alerts", "Value #B": "Events", "Value #C": "Decisions"}
+        }}
+      ]
+    },
+    {
       "id": 18,
       "title": "Alert origins · exporter totals",
       "description": "Country centroids, not individual IP locations. Counts include retained alerts loaded at startup. Countries without an ISO code are omitted.",
       "type": "geomap",
-      "gridPos": {"x": 0, "y": 50, "w": 15, "h": 11},
+      "gridPos": {"x": 0, "y": 59, "w": 15, "h": 11},
       "options": {
         "view": {"id": "coords", "lat": 20, "lon": 0, "zoom": 1},
         "basemap": {"type": "xyz", "name": "Local background", "config": {"url": "/public/img/transparent.png"}},
@@ -224,44 +253,48 @@
     },
     {
       "id": 19,
-      "title": "Top source countries · exporter totals",
-      "type": "bargauge",
-      "gridPos": {"x": 15, "y": 50, "w": 9, "h": 11},
+      "title": "Alerts by source country",
+      "type": "table",
+      "gridPos": {"x": 15, "y": 59, "w": 9, "h": 11},
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"country": "Country", "Value": "Alerts"}}}],
       "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "targets": [
-        {"refId": "A", "expr": "topk(10, sum by (country) (crowdsec_alerts_grand_total{namespace=\"crowdsec\",country=~\"[A-Z]{2}\"}))", "instant": true, "legendFormat": "{{country}}"}
+        {"refId": "A", "expr": "sort_desc(sum by (country) (crowdsec_alerts_grand_total{namespace=\"crowdsec\"}) > 0)", "instant": true, "format": "table"}
       ]
     },
     {
       "id": 20,
-      "title": "Top source networks · exporter totals",
-      "type": "bargauge",
-      "gridPos": {"x": 0, "y": 61, "w": 8, "h": 9},
+      "title": "Alerts by source network",
+      "type": "table",
+      "gridPos": {"x": 0, "y": 70, "w": 8, "h": 9},
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"as_number": "ASN", "as_name": "Network", "Value": "Alerts"}}}],
       "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "targets": [
-        {"refId": "A", "expr": "topk(10, sum by (as_name, as_number) (crowdsec_alerts_grand_total{namespace=\"crowdsec\",as_number=~\"[1-9][0-9]*\"}))", "instant": true, "legendFormat": "AS{{as_number}} · {{as_name}}"}
+        {"refId": "A", "expr": "sort_desc(sum by (as_name, as_number) (crowdsec_alerts_grand_total{namespace=\"crowdsec\"}) > 0)", "instant": true, "format": "table"}
       ]
     },
     {
       "id": 21,
-      "title": "Targeted hosts · exporter totals",
+      "title": "Alerts by targeted host",
       "description": "One hostname per alert, taken from the first saved event. Other includes missing or unrecognized hosts.",
-      "type": "bargauge",
-      "gridPos": {"x": 8, "y": 61, "w": 8, "h": 9},
+      "type": "table",
+      "gridPos": {"x": 8, "y": 70, "w": 8, "h": 9},
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"target_host": "Host", "Value": "Alerts"}}}],
       "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "targets": [
-        {"refId": "A", "expr": "topk(10, sum by (target_host) (crowdsec_alerts_grand_total{namespace=\"crowdsec\",target_host!=\"\",scenario!=\"other\"}))", "instant": true, "legendFormat": "{{target_host}}"}
+        {"refId": "A", "expr": "sort_desc(sum by (target_host) (crowdsec_alerts_grand_total{namespace=\"crowdsec\",target_host!=\"\",scenario!=\"other\"}) > 0)", "instant": true, "format": "table"}
       ]
     },
     {
       "id": 22,
-      "title": "Targeted path groups · exporter totals",
+      "title": "Alerts by targeted path group",
       "description": "First saved event per alert. Only predefined first path segments are shown; no raw URLs or query strings.",
-      "type": "bargauge",
-      "gridPos": {"x": 16, "y": 61, "w": 8, "h": 9},
+      "type": "table",
+      "gridPos": {"x": 16, "y": 70, "w": 8, "h": 9},
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"path_group": "Path group", "Value": "Alerts"}}}],
       "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "targets": [
-        {"refId": "A", "expr": "topk(10, sum by (path_group) (crowdsec_alerts_grand_total{namespace=\"crowdsec\",path_group!=\"\",scenario!=\"other\"}))", "instant": true, "legendFormat": "{{path_group}}"}
+        {"refId": "A", "expr": "sort_desc(sum by (path_group) (crowdsec_alerts_grand_total{namespace=\"crowdsec\",path_group!=\"\",scenario!=\"other\"}) > 0)", "instant": true, "format": "table"}
       ]
     },
     {
@@ -269,7 +302,7 @@
       "title": "Decisions observed by origin · exporter totals",
       "description": "Cumulative decisions seen by this exporter, including expired decisions. Use the active bans panel for current enforcement.",
       "type": "timeseries",
-      "gridPos": {"x": 0, "y": 70, "w": 12, "h": 7},
+      "gridPos": {"x": 0, "y": 79, "w": 12, "h": 7},
       "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "targets": [
         {"refId": "A", "expr": "sum by (origin) (crowdsec_decisions_grand_total{namespace=\"crowdsec\"})", "legendFormat": "{{origin}}"}
@@ -279,7 +312,7 @@
       "id": 24,
       "title": "Exporter LAPI poll duration",
       "type": "timeseries",
-      "gridPos": {"x": 12, "y": 70, "w": 12, "h": 7},
+      "gridPos": {"x": 12, "y": 79, "w": 12, "h": 7},
       "fieldConfig": {"defaults": {"unit": "s", "min": 0}},
       "datasource": {"type": "prometheus", "uid": "${datasource}"},
       "targets": [
