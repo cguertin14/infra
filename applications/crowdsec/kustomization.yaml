@@ -63,6 +63,43 @@ helmCharts:
     secrets:
       externalSecret:
         name: crowdsec-credentials
+    config:
+      config.yaml.local: |
+        api:
+          server:
+            auto_registration:
+              enabled: true
+              token: "${REGISTRATION_TOKEN}"
+              allowed_ranges:
+              - "127.0.0.1/32"
+              - "192.168.0.0/16"
+              - "10.0.0.0/8"
+              - "172.16.0.0/12"
+        db_config:
+          # Single LAPI instance on an ext4 RBD volume, not a shared filesystem.
+          use_wal: true
+          flush:
+            max_age: 31d
+            max_items: 5000
+      profiles.yaml: |
+        name: progressive_ip_remediation
+        filters:
+        - Alert.Remediation == true && Alert.GetScope() == "Ip"
+        decisions:
+        - type: ban
+          duration: 4h
+        duration_expr: >-
+          let prior = GetDecisionsSinceCount(Alert.GetValue(), "720h");
+          prior == 0 ? "4h" : prior == 1 ? "24h" : prior == 2 ? "168h" : "720h"
+        on_success: break
+        ---
+        name: default_range_remediation
+        filters:
+        - Alert.Remediation == true && Alert.GetScope() == "Range"
+        decisions:
+        - type: ban
+          duration: 4h
+        on_success: break
     lapi:
       env:
       - name: BOUNCER_KEY_envoy
@@ -128,6 +165,8 @@ helmCharts:
       acquisitions:
       - source: appsec
         listen_addr: 0.0.0.0:7422
+        # Allow slow LAPI key checks without consuming the full 2s WAF budget.
+        auth_timeout: 1s
         path: /
         appsec_config: crowdsecurity/virtual-patching
         labels:
