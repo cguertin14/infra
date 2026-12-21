@@ -135,7 +135,8 @@ helmCharts:
       - source: file
         filenames:
         - /var/log/containers/envoy-envoy-gateway-system-envoy-gateway-*_envoy-gateway-system_envoy-*.log
-        force_inotify: true
+        # Kubelet rotates the log behind the /var/log/containers symlink.
+        poll_without_inotify: true
         labels:
           type: containerd
           program: envoy
@@ -207,9 +208,9 @@ helmCharts:
       resources:
         requests:
           cpu: 100m
-          memory: 512Mi
+          memory: 256Mi
         limits:
-          memory: 512Mi
+          memory: 256Mi
       metrics:
         serviceMonitor:
           enabled: true
