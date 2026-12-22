@@ -252,7 +252,7 @@ images:
   newName: linuxserver/sabnzbd
   newTag: 5.2.0
 - name: ghcr.io/wizarrrr/wizarr
-  newTag: v2026.12.1
+  newTag: v2026.12.2
 
 # Patches to add standalone common PVC to each service.
 patches:
