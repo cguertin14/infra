@@ -106,6 +106,16 @@ helmCharts:
         - type: ban
           duration: 4h
         on_success: break
+      parsers:
+        s02-enrich:
+          jellyfin-primary-artwork-404.yaml: |
+            name: cguertin/jellyfin-primary-artwork-404
+            description: Ignore Jellyfin primary artwork 404s before scenario evaluation
+            filter: "evt.Meta.service == 'http' && evt.Meta.target_fqdn == 'jellyfin.media.cguertin.dev'"
+            whitelist:
+              reason: "Jellyfin clients can request artwork for missing items"
+              expression:
+              - "evt.Meta.http_verb == 'GET' && evt.Meta.http_status == '404' && evt.Meta.http_path startsWith '/Items/' && evt.Meta.http_path endsWith '/Images/Primary'"
     lapi:
       env:
       - name: BOUNCER_KEY_envoy

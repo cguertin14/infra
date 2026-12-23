@@ -67,6 +67,13 @@ external client's address. The Envoy parser uses `downstream_remote_address`.
 Check that both bouncer pods sync successfully and all five ServiceMonitors
 have healthy targets. Review alerts for false positives before expanding coverage.
 
+The local `cguertin/jellyfin-primary-artwork-404` parser whitelist discards only
+`GET`/`404` Envoy access-log events for `/Items/.../Images/Primary` on
+`jellyfin.media.cguertin.dev` before log scenarios run. Other Jellyfin paths,
+statuses, and hosts remain subject to normal detection; AppSec inspection is
+unchanged. Keep the hostname in this exception aligned with the Jellyfin route
+if it changes.
+
 ## IP enforcement
 
 Ship the `crowdsec` ReferenceGrant update first. Wait for Argo CD to sync it
