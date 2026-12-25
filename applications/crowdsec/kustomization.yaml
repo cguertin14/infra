@@ -24,6 +24,30 @@ generators:
 - secrets-generator.yml
 
 patches:
+# LAPI may accept TCP connections before it can register machines after a reboot.
+- target:
+    kind: DaemonSet
+    name: crowdsec-agent
+  patch: |-
+    - op: test
+      path: /spec/template/spec/initContainers/0/name
+      value: wait-for-lapi-and-register
+    - op: replace
+      path: /spec/template/spec/initContainers/0/command
+      value:
+      - sh
+      - -ec
+      - |
+        until nc "$LAPI_HOST" "$LAPI_PORT" -z; do
+          echo "waiting for lapi to start"
+          sleep 5
+        done
+        ln -s /staging/etc/crowdsec /etc/crowdsec
+        until cscli lapi register --machine "$USERNAME" -u "$LAPI_URL" --token "$REGISTRATION_TOKEN"; do
+          echo "waiting to register with lapi"
+          sleep 5
+        done
+        cp /etc/crowdsec/local_api_credentials.yaml /tmp_config/local_api_credentials.yaml
 # Node metadata requires cluster-wide node access. The machine relabeling
 # already uses the pod's node name, available through pod discovery.
 - target:
