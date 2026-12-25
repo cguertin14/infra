@@ -12,6 +12,8 @@ Both Helm charts use `valuesInline` in `kustomization.yaml`. KSOPS supplies the
 LAPI secret, agent registration token and shared bouncer key. Keep these stable
 across syncs. The ingress policies allow agents and bouncers to reach LAPI,
 Envoy proxies to reach the bouncer, and Prometheus to scrape all five services.
+After a node reboot, the agent init container retries LAPI registration until
+LAPI is ready; check its logs if an agent remains in init.
 
 ## Grafana
 
