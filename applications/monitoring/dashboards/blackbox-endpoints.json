@@ -1,0 +1,74 @@
+{
+  "uid": "blackbox-endpoints",
+  "title": "URL Availability",
+  "tags": ["blackbox", "availability"],
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "time": {"from": "now-24h", "to": "now"},
+  "templating": {
+    "list": [
+      {"name": "datasource", "label": "Prometheus", "type": "datasource", "query": "prometheus", "refresh": 1}
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Healthy endpoints",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [
+        {"color": "red", "value": null}, {"color": "green", "value": 1}
+      ]}}},
+      "targets": [
+        {"refId": "A", "expr": "sum(probe_success{job=\"cguertin-dev-http\"} == 1)", "instant": true}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Failing endpoints",
+      "type": "stat",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [
+        {"color": "green", "value": null}, {"color": "red", "value": 1}
+      ]}}},
+      "targets": [
+        {"refId": "A", "expr": "sum(probe_success{job=\"cguertin-dev-http\"} == 0)", "instant": true}
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Endpoint status",
+      "type": "table",
+      "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "probe_success{job=\"cguertin-dev-http\"}", "instant": true, "format": "table"}
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Probe duration",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 8},
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0}},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "probe_duration_seconds{job=\"cguertin-dev-http\"}", "legendFormat": "{{instance}}"}
+      ]
+    },
+    {
+      "id": 5,
+      "title": "TLS certificate expiry",
+      "type": "timeseries",
+      "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+      "description": "Days until the earliest certificate in each endpoint's TLS chain expires.",
+      "fieldConfig": {"defaults": {"unit": "d", "min": 0}},
+      "datasource": {"type": "prometheus", "uid": "${datasource}"},
+      "targets": [
+        {"refId": "A", "expr": "(probe_ssl_earliest_cert_expiry{job=\"cguertin-dev-http\"} - time()) / 86400", "legendFormat": "{{instance}}"}
+      ]
+    }
+  ]
+}

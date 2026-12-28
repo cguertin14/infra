@@ -1,0 +1,36 @@
+# Mirrors var.domains in terraform/dns/variables.tf; "@" maps to the apex.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: cguertin-dev-http-endpoints
+  namespace: monitoring
+spec:
+  interval: 1m
+  jobName: cguertin-dev-http
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.monitoring.svc:19115
+  targets:
+    staticConfig:
+      static:
+      - https://cguertin.dev
+      - https://preview.cguertin.dev
+      - https://chat.cguertin.dev
+      - https://ha.cguertin.dev
+      - https://photos.cguertin.dev
+      - https://kiosk.cguertin.dev
+      - https://adguard-home.k8s.cguertin.dev
+      - https://classeur.cguertin.dev
+      - https://jellyfin.media.cguertin.dev
+      - https://sonarr.media.cguertin.dev
+      - https://radarr.media.cguertin.dev
+      - https://wizarr.media.cguertin.dev
+      - https://obsidianls.cguertin.dev
+      - https://prowlarr.media.cguertin.dev
+      - https://sabnzbd.media.cguertin.dev
+      - https://auth.k8s.cguertin.dev
+      - https://gitops.k8s.cguertin.dev
+      - https://network.k8s.cguertin.dev
+      - https://monitoring.k8s.cguertin.dev
+      - https://prometheus.monitoring.k8s.cguertin.dev
+      - https://alertmanager.monitoring.k8s.cguertin.dev
