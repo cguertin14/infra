@@ -72,6 +72,13 @@ patches:
     name: main
     namespace: monitoring
     version: v1
+- path: patches/blackbox-exporter-resources.yml
+  target:
+    group: apps
+    kind: Deployment
+    name: blackbox-exporter
+    namespace: monitoring
+    version: v1
 
 patchesStrategicMerge:
 - patches/rbac.yml
