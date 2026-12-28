@@ -79,6 +79,12 @@ patches:
     name: blackbox-exporter
     namespace: monitoring
     version: v1
+- path: patches/blackbox-exporter-config.yml
+  target:
+    kind: ConfigMap
+    name: blackbox-exporter-configuration
+    namespace: monitoring
+    version: v1
 
 patchesStrategicMerge:
 - patches/rbac.yml

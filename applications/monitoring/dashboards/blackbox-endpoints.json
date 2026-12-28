@@ -1,6 +1,7 @@
 {
   "uid": "blackbox-endpoints",
   "title": "URL Availability",
+  "description": "Unauthenticated reachability: 2xx and 3xx responses count as healthy without following redirects. Protected backends are not authenticated.",
   "tags": ["blackbox", "availability"],
   "schemaVersion": 39,
   "refresh": "1m",

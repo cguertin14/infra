@@ -7,7 +7,8 @@ metadata:
 spec:
   interval: 1m
   jobName: cguertin-dev-http
-  module: http_2xx
+  # Count an auth redirect as reachable; don't follow it into the OAuth flow.
+  module: http_2xx_or_3xx
   prober:
     url: blackbox-exporter.monitoring.svc:19115
   targets:
