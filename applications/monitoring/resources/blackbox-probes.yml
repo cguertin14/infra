@@ -27,7 +27,6 @@ spec:
       - https://sonarr.media.cguertin.dev
       - https://radarr.media.cguertin.dev
       - https://wizarr.media.cguertin.dev
-      - https://obsidianls.cguertin.dev
       - https://prowlarr.media.cguertin.dev
       - https://sabnzbd.media.cguertin.dev
       - https://auth.k8s.cguertin.dev
