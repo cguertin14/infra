@@ -10,7 +10,7 @@ spec:
       - name: blackbox-exporter
         resources:
           requests:
-            memory: 256Mi
+            memory: 128Mi
           limits:
             cpu: null
-            memory: 256Mi
+            memory: 128Mi
