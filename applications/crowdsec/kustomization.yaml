@@ -179,6 +179,17 @@ helmCharts:
         value: crowdsecurity/cri-logs
       - name: COLLECTIONS
         value: yanis-kouidri/envoy
+      # Let rebooting nodes recover normally, but evict stale agent pods if a
+      # node stays unreachable so the DaemonSet can replace them.
+      tolerations:
+      - key: node.kubernetes.io/not-ready
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 300
+      - key: node.kubernetes.io/unreachable
+        operator: Exists
+        effect: NoExecute
+        tolerationSeconds: 300
       resources:
         requests:
           cpu: 50m
